@@ -31,8 +31,8 @@ class DashboardController extends Controller
 
         $statPendaftaran = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE status IN ('registered', 'processing')) AS diproses,
-                    COUNT(*) FILTER (WHERE status = 'passed') AS lulus
+                    COUNT(CASE WHEN status IN ('registered', 'processing') THEN 1 END) AS diproses,
+                    COUNT(CASE WHEN status = 'passed' THEN 1 END) AS lulus
              FROM applications
              WHERE (user_id = ? OR nim = ?) AND is_active = true",
             [$user?->id ?? 0, $nim ?? '']
@@ -60,7 +60,7 @@ class DashboardController extends Controller
             ? \App\Support\PesertaSaya::jadwalMonev($pesertaAktif)
             : collect();
 
-        $periodeAktif = Sql::one('SELECT * FROM periods WHERE is_active = true ORDER BY start_date DESC NULLS LAST, id DESC LIMIT 1');
+        $periodeAktif = Sql::one('SELECT * FROM periods WHERE is_active = true ORDER BY start_date DESC, id DESC LIMIT 1');
 
         $prodiMahasiswa = $user?->study_program_id
             ? Sql::value("SELECT level || ' ' || name FROM study_programs WHERE id = ?", [$user->study_program_id])
@@ -71,7 +71,7 @@ class DashboardController extends Controller
              AND v.is_closed = false
              AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE)
              AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)
-             ORDER BY v.registration_deadline ASC NULLS LAST, a.published_at DESC NULLS LAST
+             ORDER BY v.registration_deadline IS NULL, v.registration_deadline ASC, a.published_at DESC
              LIMIT 3'
         );
 
@@ -103,15 +103,15 @@ class DashboardController extends Controller
                 ->implode(', ')
             : 'Semua Program Studi';
 
-        $periodeAktif = Sql::one('SELECT * FROM periods WHERE is_active = true ORDER BY start_date DESC NULLS LAST, id DESC LIMIT 1');
+        $periodeAktif = Sql::one('SELECT * FROM periods WHERE is_active = true ORDER BY start_date DESC, id DESC LIMIT 1');
 
         $statistikPeserta = Sql::all("SELECT status, COUNT(*) AS jumlah FROM pdlk_participants WHERE is_active = true$batas GROUP BY status")
             ->pluck('jumlah', 'status');
 
         $skemaPeserta = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE program_category = 'flagship') AS flagship,
-                    COUNT(*) FILTER (WHERE program_category = 'independent') AS mandiri
+                    COUNT(CASE WHEN program_category = 'flagship' THEN 1 END) AS flagship,
+                    COUNT(CASE WHEN program_category = 'independent' THEN 1 END) AS mandiri
              FROM pdlk_participants
              WHERE is_active = true AND status = 'active'$batas"
         );
@@ -140,7 +140,7 @@ class DashboardController extends Controller
         $jumlahLowonganMendesak = (int) Sql::value(
             'SELECT COUNT(*) FROM vacancy_details v JOIN announcements a ON a.id = v.announcement_id WHERE ' . Query::LOWONGAN_TERBIT . "
              AND v.is_closed = false
-             AND v.registration_deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '7 days'"
+             AND v.registration_deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL 7 DAY"
         );
 
         $jumlahBerita = (int) Sql::value('SELECT COUNT(*) FROM announcements a WHERE ' . Query::BERITA_TERBIT);
@@ -180,7 +180,7 @@ class DashboardController extends Controller
              FROM monev_schedules ms
              JOIN monev_questionnaires mq ON mq.id = ms.questionnaire_id
              WHERE ms.is_active = true AND mq.is_active = true
-             ORDER BY ms.open_at DESC NULLS LAST, ms.id DESC
+             ORDER BY ms.open_at DESC, ms.id DESC
              LIMIT 2"
         );
 
@@ -202,8 +202,8 @@ class DashboardController extends Controller
 
         $mitraStat = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE cooperation_status = 'cooperating') AS cooperating,
-                    COUNT(*) FILTER (WHERE cooperation_status = 'in_process') AS in_process
+                    COUNT(CASE WHEN cooperation_status = 'cooperating' THEN 1 END) AS cooperating,
+                    COUNT(CASE WHEN cooperation_status = 'in_process' THEN 1 END) AS in_process
              FROM partners WHERE is_active = true"
         );
 
@@ -231,7 +231,7 @@ class DashboardController extends Controller
         $skorMonevBagian = ! $staf
             ? Sql::all(
                 "SELECT COALESCE(NULLIF(TRIM(mq.section_title), ''), 'Evaluasi Umum') AS bagian,
-                        ROUND(AVG(ma.answer_number)::numeric, 2) AS rata_rata
+                        ROUND(AVG(ma.answer_number), 2) AS rata_rata
                  FROM monev_answers ma
                  JOIN monev_questions mq ON mq.id = ma.question_id
                  JOIN monev_responses mr ON mr.id = ma.response_id
@@ -249,14 +249,14 @@ class DashboardController extends Controller
                 "SELECT pp.id, pp.nim, pp.name, p.name AS partner_name, ms.deadline_at, mq.type
                  FROM pdlk_participants pp
                  JOIN monev_schedules ms ON ms.is_active = true AND ms.is_closed = false
-                      AND ms.open_at <= clock_timestamp()::timestamp
-                      AND (ms.deadline_at IS NULL OR ms.deadline_at >= clock_timestamp()::timestamp)
+                      AND ms.open_at <= NOW()
+                      AND (ms.deadline_at IS NULL OR ms.deadline_at >= NOW())
                  JOIN monev_questionnaires mq ON mq.id = ms.questionnaire_id AND mq.is_active = true
                  LEFT JOIN partners p ON p.id = pp.partner_id
                  LEFT JOIN monev_responses mr ON mr.participant_id = pp.id AND mr.schedule_id = ms.id AND mr.is_active = true
                  WHERE pp.is_active = true AND pp.status = 'active'$batasAlias
                    AND (mr.id IS NULL OR mr.status <> 'submitted')
-                 ORDER BY ms.deadline_at ASC NULLS LAST, pp.name ASC
+                 ORDER BY ms.deadline_at IS NULL, ms.deadline_at ASC, pp.name ASC
                  LIMIT 5"
             )
             : collect();

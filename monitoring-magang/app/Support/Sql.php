@@ -52,12 +52,12 @@ class Sql
         $kolom = implode(', ', array_map(fn ($k) => self::ident($k), array_keys($data)));
         $tanda = implode(', ', array_fill(0, count($data), '?'));
 
-        $row = DB::selectOne(
-            'INSERT INTO ' . self::ident($table) . " ($kolom) VALUES ($tanda) RETURNING id",
+        DB::insert(
+            'INSERT INTO ' . self::ident($table) . " ($kolom) VALUES ($tanda)",
             array_values($data)
         );
 
-        return (int) $row->id;
+        return (int) DB::getPdo()->lastInsertId();
     }
 
     /** UPDATE $table SET ..., updated_at = CURRENT_TIMESTAMP, updated_by = ? WHERE id = ? */
@@ -112,7 +112,7 @@ class Sql
             if (is_array($v)) {
                 $data[$k] = json_encode($v, JSON_UNESCAPED_UNICODE);
             } elseif (is_bool($v)) {
-                $data[$k] = $v ? 'true' : 'false';
+                $data[$k] = $v ? 1 : 0;
             }
         }
 
@@ -125,6 +125,6 @@ class Sql
             throw new \InvalidArgumentException("Nama kolom/tabel tidak valid: $nama");
         }
 
-        return '"' . $nama . '"';
+        return '`' . $nama . '`';
     }
 }

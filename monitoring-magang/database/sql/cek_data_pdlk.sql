@@ -29,7 +29,7 @@ UNION ALL SELECT 'monev_responses', COUNT(*) FROM monev_responses;
 -- 1a. Akun yang pernah login lewat CIS
 SELECT id, username, name, nim, email, cis_role, last_login_at, is_active
 FROM users
-ORDER BY last_login_at DESC NULLS LAST;
+ORDER BY last_login_at DESC;
 
 -- 1b. Peran setiap akun (Mahasiswa dari CIS tidak tercatat di sini)
 SELECT u.username, u.name, r.name AS peran,
@@ -52,7 +52,7 @@ SELECT id, name, academic_year, semester, start_date, end_date FROM periods ORDE
 SELECT id, title, status, cover_image, published_at, created_by
 FROM announcements
 WHERE type = 'news'
-ORDER BY published_at DESC NULLS LAST;
+ORDER BY published_at DESC;
 
 -- 3b. Lowongan dan status buka/tutup
 SELECT a.id AS announcement_id, v.id AS vacancy_id, a.title, p.name AS mitra,
@@ -92,10 +92,10 @@ ORDER BY ap.created_at DESC;
 -- 4b. Jumlah pendaftar per lowongan dan status
 SELECT a.title AS lowongan,
        COUNT(ap.id) AS total,
-       COUNT(*) FILTER (WHERE ap.status = 'registered') AS terdaftar,
-       COUNT(*) FILTER (WHERE ap.status = 'processing') AS proses,
-       COUNT(*) FILTER (WHERE ap.status = 'passed')     AS lulus,
-       COUNT(*) FILTER (WHERE ap.status = 'failed')     AS tidak_lulus
+       COUNT(CASE WHEN ap.status = 'registered' THEN 1 END) AS terdaftar,
+       COUNT(CASE WHEN ap.status = 'processing' THEN 1 END) AS proses,
+       COUNT(CASE WHEN ap.status = 'passed' THEN 1 END)     AS lulus,
+       COUNT(CASE WHEN ap.status = 'failed' THEN 1 END)     AS tidak_lulus
 FROM vacancy_details v
 JOIN announcements a ON a.id = v.announcement_id
 LEFT JOIN applications ap ON ap.vacancy_id = v.id
@@ -120,9 +120,9 @@ SELECT id, nim, name, status FROM pdlk_participants WHERE study_program_id IS NU
 -- 5c. Rekap per prodi
 SELECT COALESCE(sp.code, '(kosong)') AS prodi,
        COUNT(*) AS total,
-       COUNT(*) FILTER (WHERE pp.status = 'active')    AS aktif,
-       COUNT(*) FILTER (WHERE pp.status = 'completed') AS selesai,
-       COUNT(*) FILTER (WHERE pp.status = 'inactive')  AS tidak_aktif
+       COUNT(CASE WHEN pp.status = 'active' THEN 1 END)    AS aktif,
+       COUNT(CASE WHEN pp.status = 'completed' THEN 1 END) AS selesai,
+       COUNT(CASE WHEN pp.status = 'inactive' THEN 1 END)  AS tidak_aktif
 FROM pdlk_participants pp
 LEFT JOIN study_programs sp ON sp.id = pp.study_program_id
 GROUP BY sp.code

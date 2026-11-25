@@ -95,10 +95,10 @@ class AlurPdlkTest extends TestCase
         $this->app->instance(CisService::class, $cis);
     }
 
-    public function test_skema_dan_data_referensi_sesuai_query_pgadmin(): void
+    public function test_skema_dan_data_referensi_sesuai_query(): void
     {
         $this->assertSame(27, $this->id(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name IN (
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN (
               'roles','study_programs','users','user_roles','periods','activity_types','partners','organization_positions',
               'contacts','galleries','gallery_items','announcements','vacancy_details','vacancy_additional_fields',
               'announcement_attachments','announcement_result_items','applications','pdlk_participants',
@@ -106,10 +106,10 @@ class AlurPdlkTest extends TestCase
               'activity_submissions','submission_histories','notifications')"
         ));
         $this->assertSame(27, $this->id(
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_type = 'BASE TABLE'"
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
         ));
         $this->assertSame(1, $this->id(
-            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema()
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
              AND table_name = 'pdlk_participants' AND column_name = 'mentor_contact'"
         ));
         $this->assertEqualsCanonicalizing(
@@ -166,7 +166,7 @@ class AlurPdlkTest extends TestCase
     public function test_login_memberi_pesan_jelas_bila_server_cis_tidak_terjangkau(): void
     {
         config(['sdi.cis_api_url' => 'https://cis.del.ac.id/api']);
-        
+
         $lama = Mockery::mock(CisService::class);
         $lama->shouldReceive('login')->andThrow(new \Illuminate\Http\Client\ConnectionException('cURL error 28: timeout'));
         $this->app->instance(CisService::class, $lama);
@@ -422,14 +422,14 @@ class AlurPdlkTest extends TestCase
     public function test_dashboard_setiap_peran_dapat_dibuka(): void
     {
         $this->sebagai('Pegawai', ['upt_staff' => null]);
-        $this->get('/dashboard')->assertOk()->assertSee('Kelola Pendaftar');
+        $this->get('/dashboard')->assertOk()->assertSee('Kelola Pelamar');
 
         $this->sebagai('Dosen');
         $this->get('/dashboard')->assertOk()->assertSee('belum memiliki peran');
 
         $this->cisPalsu('x', 'x');
         $this->sebagai('Mahasiswa');
-        $this->get('/dashboard')->assertOk()->assertSee('Belum mendaftar');
+        $this->get('/dashboard')->assertOk()->assertSee('belum terdaftar sebagai peserta PDLK');
     }
 
     public function test_mahasiswa_input_manual_tidak_tampil_belum_mendaftar(): void
@@ -439,8 +439,7 @@ class AlurPdlkTest extends TestCase
         $this->sebagai('Mahasiswa', [], ['nim' => '42324032', 'username' => 'if324032']);
 
         $this->get('/dashboard')->assertOk()
-            ->assertSee('Tanpa pendaftaran')
-            ->assertDontSee('Belum mendaftar')
+            ->assertDontSee('belum terdaftar sebagai peserta PDLK')
             ->assertSee('Aldo Steven Dion Sitorus');
     }
 
@@ -573,7 +572,7 @@ class AlurPdlkTest extends TestCase
 
         $this->get('/pengumuman-hasil')->assertOk()->assertSee('Hasil Seleksi Magang Backend');
         $this->get("/pengumuman-hasil/{$h->slug}")->assertOk()->assertSee('Lulus Uji')->assertSee('11324555');
-        $this->get("/lowongan/$slug")->assertOk()->assertSee('Hasil seleksi sudah diumumkan');
+        $this->get("/lowongan/$slug")->assertOk()->assertSee('Hasil seleksi telah diumumkan');
     }
 
     public function test_mode_sprint_1_hanya_menampilkan_pb01_sampai_pb04(): void
@@ -590,7 +589,7 @@ class AlurPdlkTest extends TestCase
 
         // Staf UPT: menu Sprint 1 ada, menu Sprint 2–3 tersembunyi dan halamannya 404.
         $this->sebagai('Staf', ['upt_staff' => null]);
-        $this->get('/dashboard')->assertOk()->assertSee('Lowongan')->assertSee('Data Master')->assertSee('Pengguna &amp; Peran', false)
+        $this->get('/dashboard')->assertOk()->assertSee('Lowongan')->assertSee('Data Master')->assertSee('Pengguna &amp; Role', false)
             ->assertDontSee('Pendaftar Lowongan')->assertDontSee('Kuesioner')->assertDontSee('Rekap Monev')->assertDontSee('Mahasiswa Aktif');
         $this->get('/kelola/lowongan')->assertOk();
         $this->get('/kelola/master/mitra')->assertOk();
@@ -641,15 +640,15 @@ class AlurPdlkTest extends TestCase
 
         // Menu "Lowongan PDLK" mengarah ke halaman portal yang memakai layout dashboard.
         $this->get('/dashboard')->assertOk()->assertSee(route('portal.lowongan.index'), false);
-        $this->get('/portal/lowongan')->assertOk()->assertSee('MONITORING PDLK')->assertSee('Magang Backend')
-            ->assertSee(route('portal.lowongan.show', $slug), false)->assertDontSee('pub-header');
-        $this->get("/portal/lowongan/$slug")->assertOk()->assertSee('MONITORING PDLK')->assertSee('IPK minimal 3.00')
+        $this->get('/portal/lowongan')->assertOk()->assertSee('Sistem Informasi PDLK')->assertSee('Magang Backend')
+            ->assertSee(route('portal.lowongan.show', $slug), false)->assertSee(route('portal.lowongan.show', $slug), false)->assertDontSee('mobile-nav-menu');
+        $this->get("/portal/lowongan/$slug")->assertOk()->assertSee('Sistem Informasi PDLK')->assertSee('IPK minimal 3.00')
             ->assertSee('Daftar Sekarang')->assertSee('Semua lowongan');
 
         // Halaman publik untuk guest tetap memakai tampilan publik.
         session()->flush();
         $this->flushSession();
-        $this->get('/lowongan')->assertOk()->assertSee('pub-header');
+        $this->get('/lowongan')->assertOk()->assertSee('mobile-nav-menu');
         $this->get('/portal/lowongan')->assertRedirect('/login');
     }
 

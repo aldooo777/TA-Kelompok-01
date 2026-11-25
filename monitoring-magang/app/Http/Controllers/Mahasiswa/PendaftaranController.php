@@ -20,7 +20,7 @@ class PendaftaranController extends Controller
 
         return view('mahasiswa.pendaftaran.index', [
             'pendaftaran' => Sql::all(
-                Query::PENDAFTARAN . ' WHERE ap.user_id = ? OR (?::text IS NOT NULL AND ap.nim = ?) ORDER BY ap.created_at DESC',
+                Query::PENDAFTARAN . ' WHERE ap.user_id = ? OR (? IS NOT NULL AND ap.nim = ?) ORDER BY ap.created_at DESC',
                 [$user?->id ?? 0, $user?->nim, $user?->nim]
             ),
         ]);

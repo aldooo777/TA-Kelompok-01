@@ -53,7 +53,7 @@ class BeriPeran extends Command
 
         if ($this->option('cabut')) {
             \DB::delete(
-                'DELETE FROM user_roles WHERE user_id = ? AND role_id = ? AND study_program_id IS NOT DISTINCT FROM ?::bigint',
+                'DELETE FROM user_roles WHERE user_id = ? AND role_id = ? AND study_program_id <=> ?',
                 [$userId, $role->id, $prodiId]
             );
             $this->info("Peran {$role->name} dicabut dari {$username}.");
@@ -61,10 +61,17 @@ class BeriPeran extends Command
             return self::SUCCESS;
         }
 
-        \DB::insert(
-            'INSERT INTO user_roles (user_id, role_id, study_program_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+                // Cek dulu agar tidak dobel (NULL prodi tidak dicegah oleh UNIQUE di MySQL)
+        $sudahAda = Sql::value(
+            'SELECT id FROM user_roles WHERE user_id = ? AND role_id = ? AND study_program_id <=> ?',
             [$userId, $role->id, $prodiId]
         );
+
+        if ($sudahAda) {
+            Sql::update('user_roles', (int) $sudahAda, ['is_active' => true]);
+        } else {
+            Sql::insert('user_roles', ['user_id' => $userId, 'role_id' => $role->id, 'study_program_id' => $prodiId]);
+        }
         $this->info("Peran {$role->name} diberikan kepada {$username}. Berlaku setelah login ulang.");
 
         return self::SUCCESS;

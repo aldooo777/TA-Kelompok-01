@@ -20,14 +20,14 @@ class PublikController extends Controller
              LEFT JOIN pdlk_participants pp ON pp.period_id = pr.id AND pp.is_active = true
              WHERE pr.is_active = true
              GROUP BY pr.id, pr.name, pr.start_date
-             ORDER BY pr.start_date DESC NULLS LAST, pr.id DESC
+             ORDER BY pr.start_date DESC, pr.id DESC
              LIMIT 4"
         )->reverse()->values();
 
         $pesertaAktif = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE program_category = 'flagship') AS flagship,
-                    COUNT(*) FILTER (WHERE program_category = 'independent') AS independent
+                    COUNT(CASE WHEN program_category = 'flagship' THEN 1 END) AS flagship,
+                    COUNT(CASE WHEN program_category = 'independent' THEN 1 END) AS independent
              FROM pdlk_participants
              WHERE is_active = true AND status = 'active'"
         );
@@ -36,7 +36,7 @@ class PublikController extends Controller
             "SELECT a.*, 'berita' AS kategori_tab
              FROM announcements a
              WHERE " . Query::BERITA_TERBIT . "
-             ORDER BY a.published_at DESC NULLS LAST LIMIT 5"
+             ORDER BY a.published_at DESC LIMIT 5"
         );
 
         $hasilItems = sprint(2)
@@ -44,7 +44,7 @@ class PublikController extends Controller
                 "SELECT a.*, 'seleksi' AS kategori_tab
                  FROM announcements a
                  WHERE " . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . "
-                 ORDER BY a.published_at DESC NULLS LAST LIMIT 5"
+                 ORDER BY a.published_at DESC LIMIT 5"
             )
             : collect();
 
@@ -55,19 +55,19 @@ class PublikController extends Controller
 
         $mitraStat = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE cooperation_status = 'cooperating') AS cooperating,
-                    COUNT(*) FILTER (WHERE cooperation_status = 'in_process') AS in_process
+                    COUNT(CASE WHEN cooperation_status = 'cooperating' THEN 1 END) AS cooperating,
+                    COUNT(CASE WHEN cooperation_status = 'in_process' THEN 1 END) AS in_process
              FROM partners WHERE is_active = true"
         );
 
         return view('publik.beranda', [
-            'lowongan' => Sql::all(Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' ORDER BY a.published_at DESC NULLS LAST, v.id DESC LIMIT 3'),
+            'lowongan' => Sql::all(Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' ORDER BY a.published_at DESC, v.id DESC LIMIT 3'),
             'pengumuman' => $pengumuman,
             'jenisKegiatan' => Sql::all('SELECT * FROM activity_types WHERE is_active = true ORDER BY display_order, name'),
             'struktur' => Sql::all('SELECT * FROM organization_positions WHERE is_active = true ORDER BY display_order, position_name LIMIT 6'),
             'mitra' => Sql::all('SELECT * FROM partners WHERE is_active = true ORDER BY name LIMIT 8'),
             'mitraStat' => $mitraStat,
-            'galeri' => Sql::all("SELECT * FROM galleries WHERE is_active = true AND status = 'published' ORDER BY event_date DESC NULLS LAST, id DESC LIMIT 6"),
+            'galeri' => Sql::all("SELECT * FROM galleries WHERE is_active = true AND status = 'published' ORDER BY event_date DESC, id DESC LIMIT 6"),
             'periodeTren' => $periodeTren,
             'pesertaAktif' => $pesertaAktif,
             'statistik' => [
@@ -107,7 +107,7 @@ class PublikController extends Controller
                 $where[] = 'v.is_closed = false AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE) AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)';
                 break;
             case 'segera_ditutup':
-                $where[] = "v.is_closed = false AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE) AND v.registration_deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL '7 days'";
+                $where[] = "v.is_closed = false AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE) AND v.registration_deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL 7 DAY";
                 break;
             case 'akan_dibuka':
                 $where[] = 'v.is_closed = false AND v.registration_start_date IS NOT NULL AND v.registration_start_date > CURRENT_DATE';
@@ -123,9 +123,9 @@ class PublikController extends Controller
         }
 
         $orderSql = match ($request->query('urut')) {
-            'terdekat' => 'v.registration_deadline ASC NULLS LAST, a.published_at DESC NULLS LAST',
-            'kuota'    => 'COALESCE(v.quota, 0) DESC, a.published_at DESC NULLS LAST',
-            default    => 'a.published_at DESC NULLS LAST, v.id DESC',
+            'terdekat' => 'v.registration_deadline IS NULL, v.registration_deadline ASC, a.published_at DESC',
+            'kuota'    => 'COALESCE(v.quota, 0) DESC, a.published_at DESC',
+            default    => 'a.published_at DESC, v.id DESC',
         };
 
         $lowongan = Sql::paginate(
@@ -142,7 +142,7 @@ class PublikController extends Controller
             'portal' => self::diPortal(),
             'lowongan' => $lowongan,
             'jenis' => Sql::all('SELECT slug, name FROM activity_types WHERE is_active = true ORDER BY display_order, name'),
-            'periode' => Sql::all('SELECT id, name FROM periods WHERE is_active = true ORDER BY start_date DESC NULLS LAST, id DESC'),
+            'periode' => Sql::all('SELECT id, name FROM periods WHERE is_active = true ORDER BY start_date DESC, id DESC'),
             'q' => $q ?? '',
         ]);
     }
@@ -165,7 +165,7 @@ class PublikController extends Controller
         $lowonganLainnya = Sql::all(
             Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' AND v.id <> ?
              ORDER BY CASE WHEN v.activity_type_id = ? THEN 0 ELSE 1 END,
-                      a.published_at DESC NULLS LAST
+                      a.published_at DESC
              LIMIT 3',
             [$lowongan->id, $lowongan->activity_type_id]
         );
@@ -211,7 +211,7 @@ class PublikController extends Controller
         }
 
         if (($arsip = $request->query('arsip')) && preg_match('/^\d{4}-\d{2}$/', $arsip)) {
-            $where[] = "TO_CHAR(COALESCE(a.published_at, a.created_at), 'YYYY-MM') = ?";
+            $where[] = "DATE_FORMAT(COALESCE(a.published_at, a.created_at), '%Y-%m') = ?";
             $bind[] = $arsip;
         } else {
             $arsip = null;
@@ -223,15 +223,15 @@ class PublikController extends Controller
                     (SELECT att.file_name FROM announcement_attachments att WHERE att.announcement_id = a.id AND att.is_active = true ORDER BY att.id LIMIT 1) AS nama_lampiran
              FROM announcements a
              WHERE " . implode(' AND ', $where) . '
-             ORDER BY COALESCE(a.published_at, a.created_at) DESC NULLS LAST, a.id DESC',
+             ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC',
             $bind,
             10
         );
 
         $jumlahKategori = Sql::one(
-            "SELECT COUNT(*) FILTER (WHERE $allowedTypes) AS semua,
-                    COUNT(*) FILTER (WHERE a.type = 'news') AS berita,
-                    COUNT(*) FILTER (WHERE a.type = 'result') AS hasil
+            "SELECT COUNT(CASE WHEN $allowedTypes THEN 1 END) AS semua,
+                    COUNT(CASE WHEN a.type = 'news' THEN 1 END) AS berita,
+                    COUNT(CASE WHEN a.type = 'result' THEN 1 END) AS hasil
              FROM announcements a
              WHERE $basePublish AND $allowedTypes"
         );
@@ -240,12 +240,12 @@ class PublikController extends Controller
             "SELECT id, type, title, slug, published_at, created_at
              FROM announcements a
              WHERE $basePublish AND $allowedTypes
-             ORDER BY COALESCE(a.published_at, a.created_at) DESC NULLS LAST, a.id DESC
+             ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC
              LIMIT 5"
         );
 
         $arsipBulan = Sql::all(
-            "SELECT TO_CHAR(COALESCE(a.published_at, a.created_at), 'YYYY-MM') AS ym, COUNT(*) AS total
+            "SELECT DATE_FORMAT(COALESCE(a.published_at, a.created_at), '%Y-%m') AS ym, COUNT(*) AS total
              FROM announcements a
              WHERE $basePublish AND $allowedTypes
              GROUP BY ym
@@ -271,9 +271,9 @@ class PublikController extends Controller
         $allowedTypes = $bolehHasil ? "a.type IN ('news', 'result')" : "a.type = 'news'";
 
         $jumlahKategori = Sql::one(
-            "SELECT COUNT(*) FILTER (WHERE $allowedTypes) AS semua,
-                    COUNT(*) FILTER (WHERE a.type = 'news') AS berita,
-                    COUNT(*) FILTER (WHERE a.type = 'result') AS hasil
+            "SELECT COUNT(CASE WHEN $allowedTypes THEN 1 END) AS semua,
+                    COUNT(CASE WHEN a.type = 'news' THEN 1 END) AS berita,
+                    COUNT(CASE WHEN a.type = 'result' THEN 1 END) AS hasil
              FROM announcements a
              WHERE $basePublish AND $allowedTypes"
         );
@@ -282,7 +282,7 @@ class PublikController extends Controller
             "SELECT id, type, title, slug, published_at, created_at
              FROM announcements a
              WHERE $basePublish AND $allowedTypes
-             ORDER BY COALESCE(a.published_at, a.created_at) DESC NULLS LAST, a.id DESC
+             ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC
              LIMIT 5"
         );
 
@@ -299,14 +299,14 @@ class PublikController extends Controller
             "SELECT id, type, title, slug
              FROM announcements a
              WHERE $basePublish AND $allowedTypes
-             ORDER BY COALESCE(a.published_at, a.created_at) DESC NULLS LAST, a.id DESC"
+             ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC"
         );
         $idx = $urutan->search(fn ($item) => $item->id === $berita->id);
 
         return view('publik.berita-show', [
             'berita' => $berita,
             'lampiran' => self::lampiran($berita->id),
-            'lainnya' => Sql::all('SELECT * FROM announcements a WHERE ' . Query::BERITA_TERBIT . ' AND a.id <> ? ORDER BY COALESCE(a.published_at, a.created_at) DESC NULLS LAST LIMIT 3', [$berita->id]),
+            'lainnya' => Sql::all('SELECT * FROM announcements a WHERE ' . Query::BERITA_TERBIT . ' AND a.id <> ? ORDER BY COALESCE(a.published_at, a.created_at) DESC LIMIT 3', [$berita->id]),
             'bolehHasil' => $bolehHasil,
             'jumlahKategori' => $jumlahKategori,
             'terbaru' => $terbaru,
@@ -334,7 +334,7 @@ class PublikController extends Controller
             "SELECT id, type, title, slug
              FROM announcements a
              WHERE $basePublish AND $allowedTypes
-             ORDER BY COALESCE(a.published_at, a.created_at) DESC NULLS LAST, a.id DESC"
+             ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC"
         );
         $idx = $urutan->search(fn ($item) => $item->id === $hasil->id);
 
@@ -361,7 +361,7 @@ class PublikController extends Controller
             'hasil' => Sql::paginate(
                 "SELECT a.*, (SELECT COUNT(*) FROM announcement_result_items i WHERE i.announcement_id = a.id AND i.is_active) AS jumlah
                  FROM announcements a WHERE " . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . "
-                 ORDER BY a.published_at DESC NULLS LAST", [], 12
+                 ORDER BY a.published_at DESC", [], 12
             ),
         ]);
     }
@@ -405,14 +405,14 @@ class PublikController extends Controller
                  AND v.is_closed = false
                  AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE)
                  AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)
-                 ORDER BY a.published_at DESC NULLS LAST"
+                 ORDER BY a.published_at DESC"
             )->groupBy('partner_id');
         }
 
         $stat = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE cooperation_status = 'cooperating') AS cooperating,
-                    COUNT(*) FILTER (WHERE cooperation_status = 'in_process') AS in_process,
+                    COUNT(CASE WHEN cooperation_status = 'cooperating' THEN 1 END) AS cooperating,
+                    COUNT(CASE WHEN cooperation_status = 'in_process' THEN 1 END) AS in_process,
                     COUNT(DISTINCT NULLIF(TRIM(field), '')) AS jumlah_bidang
              FROM partners
              WHERE is_active = true"
@@ -460,13 +460,13 @@ class PublikController extends Controller
                     (SELECT COUNT(*) FROM gallery_items i WHERE i.gallery_id = g.id AND i.is_active = true AND i.media_type = 'video') AS jumlah_video
              FROM galleries g
              WHERE " . implode(' AND ', $where) . '
-             ORDER BY g.event_date DESC NULLS LAST, g.id DESC',
+             ORDER BY g.event_date DESC, g.id DESC',
             $bind,
             9
         );
 
         $daftarTahun = Sql::all(
-            "SELECT DISTINCT EXTRACT(YEAR FROM event_date)::int AS tahun
+            "SELECT DISTINCT YEAR(event_date) AS tahun
              FROM galleries
              WHERE is_active = true AND status = 'published' AND event_date IS NOT NULL
              ORDER BY tahun DESC"
@@ -491,7 +491,7 @@ class PublikController extends Controller
                     (SELECT COUNT(*) FROM gallery_items i WHERE i.gallery_id = g.id AND i.is_active = true AND i.media_type = 'video') AS jumlah_video
              FROM galleries g
              WHERE g.is_active = true AND g.status = 'published' AND g.id <> ?
-             ORDER BY g.event_date DESC NULLS LAST, g.id DESC
+             ORDER BY g.event_date DESC, g.id DESC
              LIMIT 3",
             [$id]
         );
@@ -535,7 +535,7 @@ class PublikController extends Controller
         $lowonganTerkait = Sql::all(
             Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' AND v.activity_type_id = ?
              ORDER BY CASE WHEN v.is_closed = false AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE) THEN 0 ELSE 1 END,
-                      a.published_at DESC NULLS LAST
+                      a.published_at DESC
              LIMIT 3',
             [$jenis->id]
         );
@@ -586,8 +586,8 @@ class PublikController extends Controller
 
         $ringkasan = Sql::one(
             "SELECT COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE pp.program_category = 'flagship') AS flagship,
-                    COUNT(*) FILTER (WHERE pp.program_category = 'independent') AS mandiri,
+                    COUNT(CASE WHEN pp.program_category = 'flagship' THEN 1 END) AS flagship,
+                    COUNT(CASE WHEN pp.program_category = 'independent' THEN 1 END) AS mandiri,
                     COUNT(DISTINCT pp.partner_id) AS mitra_terlibat,
                     COUNT(DISTINCT pp.study_program_id) AS prodi_terlibat
              FROM pdlk_participants pp
@@ -614,14 +614,14 @@ class PublikController extends Controller
         $trenPeriode = Sql::all(
             "SELECT pr.id, pr.name,
                     COUNT(pp.id) AS total,
-                    COUNT(pp.id) FILTER (WHERE pp.program_category = 'flagship') AS flagship,
-                    COUNT(pp.id) FILTER (WHERE pp.program_category = 'independent') AS mandiri
+                    COUNT(CASE WHEN pp.program_category = 'flagship' THEN pp.id END) AS flagship,
+                    COUNT(CASE WHEN pp.program_category = 'independent' THEN pp.id END) AS mandiri
              FROM periods pr
              LEFT JOIN pdlk_participants pp
                     ON pp.period_id = pr.id AND pp.is_active = true AND pp.status IN ('active', 'completed')
              WHERE pr.is_active = true
              GROUP BY pr.id, pr.name, pr.start_date
-             ORDER BY pr.start_date DESC NULLS LAST, pr.id DESC
+             ORDER BY pr.start_date DESC, pr.id DESC
              LIMIT 6"
         )->reverse()->values();
 

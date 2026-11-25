@@ -17,7 +17,7 @@ class GaleriController extends Controller
             'SELECT g.*, (SELECT COUNT(*) FROM gallery_items i WHERE i.gallery_id = g.id AND i.is_active) AS jumlah_item
              FROM galleries g
              WHERE g.is_active = true
-             ORDER BY g.event_date DESC NULLS LAST, g.id DESC',
+             ORDER BY g.event_date DESC, g.id DESC',
             [], 15
         );
 

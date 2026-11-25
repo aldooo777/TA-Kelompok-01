@@ -44,7 +44,7 @@ class Peran
 
         $user = Sql::one(
             'SELECT id, name, email, cis_position FROM users
-             WHERE (cis_user_id = ?::bigint AND ?::bigint IS NOT NULL)
+             WHERE (cis_user_id = ? AND ? IS NOT NULL)
                 OR username = ?
                 OR LOWER(email) = ?
              LIMIT 1',

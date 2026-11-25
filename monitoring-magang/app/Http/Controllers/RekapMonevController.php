@@ -42,7 +42,7 @@ class RekapMonevController extends Controller
              LEFT JOIN partners p ON p.id = pp.partner_id
              LEFT JOIN monev_responses r ON r.schedule_id = s.id AND r.participant_id = pp.id
              WHERE $where
-             ORDER BY (r.status = 'submitted') NULLS FIRST, sp.code, pp.name",
+             ORDER BY (r.status = 'submitted') , sp.code, pp.name",
             [$jadwal->id, ...$bind]
         );
 

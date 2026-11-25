@@ -54,7 +54,7 @@ class PenggunaController extends Controller
 
         $pengguna = Sql::paginate(
             "SELECT u.*, sp.code AS prodi_code,
-                    (SELECT STRING_AGG(r.name || COALESCE(' (' || p2.code || ')', ''), ', ' ORDER BY r.id)
+                    (SELECT GROUP_CONCAT(r.name || COALESCE(' (' || p2.code || ')', '') ORDER BY r.id SEPARATOR ', ')
                      FROM user_roles ur
                      JOIN roles r ON r.id = ur.role_id
                      LEFT JOIN study_programs p2 ON p2.id = ur.study_program_id
@@ -62,7 +62,7 @@ class PenggunaController extends Controller
              FROM users u
              LEFT JOIN study_programs sp ON sp.id = u.study_program_id
              $where
-             ORDER BY u.last_login_at DESC NULLS LAST, u.name",
+             ORDER BY u.last_login_at DESC, u.name",
             $bind, 25
         );
 
@@ -109,8 +109,8 @@ class PenggunaController extends Controller
         $ada = Sql::one(
             'SELECT id FROM users
              WHERE LOWER(email) = ?
-                OR (cis_user_id = ?::bigint AND ?::bigint IS NOT NULL)
-                OR (nim = ? AND ?::text IS NOT NULL)
+                OR (cis_user_id = ? AND ? IS NOT NULL)
+                OR (nim = ? AND ? IS NOT NULL)
              LIMIT 1',
             [$email, $cisId, $cisId, $nim, $nim]
         );
@@ -172,7 +172,7 @@ class PenggunaController extends Controller
         $prodi = $role->code === 'upt_staff' ? null : $data['study_program_id'];
 
         $ada = Sql::one(
-            'SELECT id, is_active FROM user_roles WHERE user_id = ? AND role_id = ? AND study_program_id IS NOT DISTINCT FROM ?::bigint',
+            'SELECT id, is_active FROM user_roles WHERE user_id = ? AND role_id = ? AND study_program_id <=> ?',
             [$id, $data['role_id'], $prodi]
         );
 

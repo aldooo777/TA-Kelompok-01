@@ -74,7 +74,7 @@ class PesertaPdlkController extends Controller
         $data = $this->validasi($request);
 
         $ada = Sql::value(
-            "SELECT id FROM pdlk_participants WHERE nim = ? AND status = 'active' AND is_active AND period_id IS NOT DISTINCT FROM ?::bigint",
+            "SELECT id FROM pdlk_participants WHERE nim = ? AND status = 'active' AND is_active AND period_id <=> ?",
             [$data['nim'], $data['period_id'] ?? null]
         );
         if ($ada) {

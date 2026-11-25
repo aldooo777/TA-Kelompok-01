@@ -26,14 +26,14 @@ class Query
      */
     public const LOWONGAN_TERBIT = "
         v.is_active = true AND a.is_active = true AND a.type = 'vacancy' AND a.status = 'published'
-        AND (a.published_at IS NULL OR a.published_at <= clock_timestamp()::timestamp)
-        AND (a.expired_at IS NULL OR a.expired_at > clock_timestamp()::timestamp)";
+        AND (a.published_at IS NULL OR a.published_at <= NOW())
+        AND (a.expired_at IS NULL OR a.expired_at > NOW())";
 
     /** Syarat berita tampil di halaman publik. */
     public const BERITA_TERBIT = "
         a.is_active = true AND a.type = 'news' AND a.status = 'published'
-        AND (a.published_at IS NULL OR a.published_at <= clock_timestamp()::timestamp)
-        AND (a.expired_at IS NULL OR a.expired_at > clock_timestamp()::timestamp)";
+        AND (a.published_at IS NULL OR a.published_at <= NOW())
+        AND (a.expired_at IS NULL OR a.expired_at > NOW())";
 
     /** Peserta PDLK + prodi + jenis kegiatan + mitra + periode. */
     public const PESERTA = "
