@@ -15,13 +15,13 @@
             <div class="p-field">
                 <label for="jenis">Jenis</label>
                 <select id="jenis" name="jenis" class="p-input">
-                    <option value="dosen" @selected($jenis === 'dosen')>Dosen (cari nama)</option>
-                    <option value="mahasiswa" @selected($jenis === 'mahasiswa')>Mahasiswa (cari NIM)</option>
+                    <option value="dosen" @selected($jenis === 'dosen')>Dosen</option>
+                    <option value="mahasiswa" @selected($jenis === 'mahasiswa')>Mahasiswa</option>
                 </select>
             </div>
             <div class="p-field">
-                <label for="kata">Nama / NIM</label>
-                <input id="kata" name="kata" class="p-input" value="{{ $kata }}" placeholder="Minimal 3 karakter" minlength="3" required>
+                <label for="kata">Nama, username, atau NIM</label>
+                <input id="kata" name="kata" class="p-input" value="{{ $kata }}" placeholder="Contoh: Aldo Steven, if324032, atau 42324032" minlength="3" required>
             </div>
             <button class="p-btn p-btn-primary">Cari di CIS</button>
         </form>
@@ -41,7 +41,7 @@
                             <tr>
                                 <td>
                                     <strong>{{ $h['nama'] ?? '-' }}</strong>
-                                    @if ($jenis === 'mahasiswa')<div class="p-muted">{{ $h['nim'] }}</div>@endif
+                                    @if ($jenis === 'mahasiswa')<div class="p-muted">{{ $h['nim'] }}{{ !empty($h['user_name']) ? ' · ' . $h['user_name'] : '' }}</div>@endif
                                 </td>
                                 <td>{{ $h['prodi'] ?? '-' }}</td>
                                 <td>{{ $h['email'] ?? '-' }}</td>

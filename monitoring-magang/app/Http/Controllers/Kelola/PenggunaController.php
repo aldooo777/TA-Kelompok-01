@@ -26,19 +26,11 @@ class PenggunaController extends Controller
 
         if (in_array($jenis, ['dosen', 'mahasiswa'], true) && mb_strlen($kata) >= 3) {
             try {
-                if ($jenis === 'dosen') {
-                    $daftar = $cis->cariDosen($kata);
-                    // Jika CIS mengirim satu objek, jadikan array
-                    if (isset($daftar['user_id'])) {
-                        $daftar = [$daftar];
-                    }
-                    $hasilCis = collect($daftar)->take(20);
-                } else {
-                    $hasilCis = collect(array_filter([$cis->findStudentByNim($kata)]));
-                }
+                // Dosen: nama atau username. Mahasiswa: nama, username, atau NIM.
+                $hasilCis = collect($jenis === 'dosen' ? $cis->cariDosen($kata) : $cis->cariMahasiswa($kata));
             } catch (\Throwable $e) {
                 report($e);
-                $errorCis = 'Server CIS tidak dapat dihubungi. Gunakan jaringan kampus atau VPN.';
+                $errorCis = 'Server CIS tidak dapat dihubungi. Periksa koneksi internet lalu coba lagi.';
             }
         }
 
@@ -85,11 +77,8 @@ class PenggunaController extends Controller
             if ($data['jenis'] === 'mahasiswa') {
                 $cisData = $cis->findStudentByNim($data['id']);
             } else {
-                $daftar = $cis->cariDosen($data['kata']);
-                if (isset($daftar['user_id'])) {
-                    $daftar = [$daftar];
-                }
-                $cisData = collect($daftar)->first(fn ($d) => (string) ($d['user_id'] ?? '') === $data['id']);
+                $cisData = collect($cis->cariDosen($data['kata']))
+                    ->first(fn ($d) => (string) ($d['user_id'] ?? '') === $data['id']);
             }
         } catch (\Throwable $e) {
             report($e);

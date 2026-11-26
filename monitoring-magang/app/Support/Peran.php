@@ -43,7 +43,7 @@ class Peran
         $cisId = $cisUser['user_id'] ?? null;
 
         $user = Sql::one(
-            'SELECT id, name, email, cis_position FROM users
+            'SELECT id, name, nim, email, cis_position FROM users
              WHERE (cis_user_id = ? AND ? IS NOT NULL)
                 OR username = ?
                 OR LOWER(email) = ?
@@ -60,6 +60,26 @@ class Peran
             'cis_position' => isset($cisUser['jabatan']) ? (array) $cisUser['jabatan'] : json_decode((string) $user?->cis_position, true),
             'last_login_at' => now(),
         ];
+
+        // Login CIS mahasiswa tidak mengirim nama lengkap/NIM → lengkapi dari data mahasiswa CIS
+        if (strcasecmp((string) ($cisUser['role'] ?? ''), 'Mahasiswa') === 0
+            && $username !== ''
+            && (! $user?->nim || $data['name'] === $username)) {
+            try {
+                $mhs = app(\App\Services\CisService::class)->cariMahasiswa($username)[0] ?? null;
+
+                if ($mhs) {
+                    $data['name'] = $mhs['nama'] ?: $data['name'];
+                    $data['nim'] = $mhs['nim'] ?: $user?->nim;
+
+                    if ($prodiId = Prodi::dariTeksCis($mhs['prodi'])) {
+                        $data['study_program_id'] = $prodiId;
+                    }
+                }
+            } catch (\Throwable $e) {
+                report($e); // login tetap jalan walau pencarian ke CIS gagal
+            }
+        }
 
         if ($user) {
             Sql::update('users', $user->id, $data);

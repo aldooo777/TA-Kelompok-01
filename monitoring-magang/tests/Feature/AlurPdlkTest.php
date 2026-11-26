@@ -589,7 +589,7 @@ class AlurPdlkTest extends TestCase
 
         // Staf UPT: menu Sprint 1 ada, menu Sprint 2–3 tersembunyi dan halamannya 404.
         $this->sebagai('Staf', ['upt_staff' => null]);
-        $this->get('/dashboard')->assertOk()->assertSee('Lowongan')->assertSee('Data Master')->assertSee('Pengguna &amp; Role', false)
+        $this->get('/dashboard')->assertOk()->assertSee('Lowongan')->assertSee('Data Master')->assertSee('Pengguna &amp; Peran', false)
             ->assertDontSee('Pendaftar Lowongan')->assertDontSee('Kuesioner')->assertDontSee('Rekap Monev')->assertDontSee('Mahasiswa Aktif');
         $this->get('/kelola/lowongan')->assertOk();
         $this->get('/kelola/master/mitra')->assertOk();
