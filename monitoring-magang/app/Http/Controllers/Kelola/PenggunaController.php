@@ -101,7 +101,12 @@ class PenggunaController extends Controller
             return back()->with('warning', 'Data tidak ditemukan di CIS.');
         }
 
-        $email = strtolower(trim($cisData['email']));
+        // CIS kadang mengirim beberapa email dipisah ";" → pakai email kampus (@del.ac.id) bila ada
+        $daftarEmail = array_values(array_filter(array_map(
+            fn ($e) => strtolower(trim($e)),
+            preg_split('/[;,\s]+/', (string) $cisData['email'])
+        )));
+        $email = collect($daftarEmail)->first(fn ($e) => str_ends_with($e, '@del.ac.id')) ?? $daftarEmail[0];
         $cisId = $data['jenis'] === 'dosen' ? (int) $cisData['user_id'] : null;
         $nim = $data['jenis'] === 'mahasiswa' ? (string) $cisData['nim'] : null;
 

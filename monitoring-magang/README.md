@@ -12,15 +12,27 @@ Buka http://127.0.0.1:8000. Halaman awal adalah beranda publik PDLK; tombol **Lo
 
 ## Database
 
-Hanya ada satu database, `monitoring_pdlk`, berisi **27 tabel**. Semua tabel dibuat dari satu query:
+Memakai **MySQL (XAMPP)** dengan satu database `monitoring_pdlk` berisi **27 tabel**. Semua tabel dibuat dari satu query:
 
 | File | Isi |
 |---|---|
 | `database/sql/skema_pdlk.sql` | Query pembuat 27 tabel + data referensi (peran, prodi, 7 bentuk PDLK). **Menghapus dan membuat ulang semua tabel beserta isinya.** |
 | `database/sql/cek_data_pdlk.sql` | Query SELECT untuk memeriksa isi data |
 
-Cara pakai: pgAdmin → klik kanan `monitoring_pdlk` → Query Tool → Open File → `skema_pdlk.sql` → F5.
+Cara pakai: XAMPP → Start MySQL → phpMyAdmin → buat database `monitoring_pdlk` (utf8mb4_unicode_ci)
+→ klik database tersebut → tab **Import** → pilih `skema_pdlk.sql` → **Import**.
 Tidak memakai `php artisan migrate`. Perubahan struktur tabel ditulis langsung di `skema_pdlk.sql`.
+
+Pengaturan `.env`:
+
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=monitoring_pdlk
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
 Isi konten (berita, lowongan, galeri, data master) dilakukan lewat menu aplikasi.
 Semua query CRUD memakai SQL mentah melalui `App\Support\Sql`.
@@ -54,6 +66,10 @@ php artisan pdlk:beri-peran <username> program_head --prodi=D3TI
 ```
 php artisan test
 ```
+
+Tes berjalan di database terpisah `monitoring_pdlk_pengujian` yang dibuat ulang otomatis
+dari `skema_pdlk.sql` setiap kali tes dijalankan, sehingga data asli di `monitoring_pdlk`
+tidak tersentuh. Pastikan MySQL di XAMPP sudah menyala.
 
 Tes berjalan di schema sementara `pengujian` di dalam `monitoring_pdlk` lalu dihapus otomatis,
 sehingga data asli tidak tersentuh. Akun `monitoring_app` perlu izin
