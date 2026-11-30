@@ -42,24 +42,28 @@
                     <input id="title" name="title" class="p-input" required maxlength="200"
                            value="{{ old('title', $hasil?->title ?? ($sumber ? 'Hasil Seleksi: ' . $sumber->title : '')) }}">
                 </div>
-                <div class="p-field">
-                    <label for="source_announcement_id">Lowongan asal</label>
-                    <select id="source_announcement_id" name="source_announcement_id" class="p-select">
+                <div class="p-field p-span-2">
+                    <label for="vacancy_id">Lowongan asal</label>
+                    <select id="vacancy_id" name="vacancy_id" class="p-select">
                         <option value="">—</option>
                         @foreach ($lowonganList as $l)
-                            <option value="{{ $l->id }}" @selected((int) old('source_announcement_id', $hasil?->source_announcement_id ?? $sumber?->id) === (int) $l->id)>{{ $l->label }}</option>
+                            <option value="{{ $l->id }}" @selected((int) old('vacancy_id', $hasil?->vacancy_id ?? $sumber?->id) === (int) $l->id)>{{ $l->label }}</option>
                         @endforeach
                     </select>
-                </div>
-                <div class="p-field">
-                    <label for="summary">Ringkasan</label>
-                    <input id="summary" name="summary" class="p-input" maxlength="255" value="{{ old('summary', $hasil?->summary) }}">
+                    <p class="p-help">Satu lowongan hanya memiliki satu pengumuman hasil.</p>
                 </div>
                 <div class="p-field p-span-2">
                     <label for="content">Keterangan</label>
                     <textarea id="content" name="content" class="p-textarea" rows="4" placeholder="Contoh: Mahasiswa yang lulus akan dihubungi langsung oleh mitra.">{{ old('content', $hasil?->content) }}</textarea>
                 </div>
-                @include('partials.form-lampiran', ['lampiran' => $lampiran])
+                <div class="p-field p-span-2">
+                    <label for="lampiran_pdf">Lampiran daftar nama <span class="p-optional">(opsional, PDF, maks. 10 MB)</span></label>
+                    <input type="file" id="lampiran_pdf" name="lampiran_pdf" class="p-input" accept="application/pdf">
+                    @if ($hasil?->attachment_path)
+                        <p class="p-help"><a href="{{ file_url($hasil->attachment_path) }}" target="_blank" rel="noopener">Lihat lampiran saat ini</a></p>
+                        <label class="p-check"><input type="checkbox" name="hapus_lampiran_pdf" value="1"> Hapus lampiran saat ini</label>
+                    @endif
+                </div>
                 <div class="p-field p-span-2">
                     <input type="hidden" name="terbit" value="0">
                     <label class="p-check"><input type="checkbox" name="terbit" value="1" @checked(old('terbit', $baru || $hasil->status === 'published'))> Terbitkan di halaman publik</label>
@@ -81,7 +85,7 @@
                     <tbody id="barisLulus">
                         @foreach ($items as $n => $i)
                             <tr>
-                                <td><input name="items[{{ $n }}][nim]" class="p-input" value="{{ $i['nim'] ?? '' }}"></td>
+                                <td><input type="hidden" name="items[{{ $n }}][application_id]" value="{{ $i['application_id'] ?? '' }}"><input name="items[{{ $n }}][nim]" class="p-input" value="{{ $i['nim'] ?? '' }}"></td>
                                 <td><input name="items[{{ $n }}][student_name]" class="p-input" value="{{ $i['student_name'] ?? '' }}"></td>
                                 <td><select name="items[{{ $n }}][study_program_id]" class="p-select">
                                     <option value="">—</option>

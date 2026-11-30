@@ -25,13 +25,12 @@ class PendaftaranController extends Controller
             'pendaftaran' => Sql::paginate(Query::PENDAFTARAN . " WHERE $where ORDER BY ap.created_at DESC", $bind, 20),
             'statistik' => Sql::all(
                 "SELECT ap.status, COUNT(*) AS jumlah FROM applications ap
-                 JOIN vacancy_details v ON v.id = ap.vacancy_id
-                 JOIN announcements a ON a.id = v.announcement_id
+                 JOIN vacancies v ON v.id = ap.vacancy_id
                  JOIN partners p ON p.id = v.partner_id
                  WHERE $where GROUP BY ap.status", $bind
             )->pluck('jumlah', 'status'),
             'lowonganList' => Sql::all(
-                "SELECT v.id, a.title FROM vacancy_details v JOIN announcements a ON a.id = v.announcement_id
+                "SELECT v.id, v.title FROM vacancies v
                  WHERE v.registration_type = 'internal' ORDER BY v.created_at DESC"
             ),
         ]);

@@ -1,8 +1,7 @@
 -- =====================================================================
 -- CEK DATA SISTEM INFORMASI PDLK  (database: monitoring_pdlk)
--- Cara pakai di pgAdmin 4:
---   klik kanan monitoring_pdlk > Query Tool > Open File > pilih file ini
---   > blok satu query > tekan F5.
+-- Cara pakai di phpMyAdmin (XAMPP):
+--   pilih database monitoring_pdlk > tab SQL > salin satu query > Go (Kirim).
 -- Semua query hanya MEMBACA data (SELECT), aman dijalankan.
 -- =====================================================================
 
@@ -15,10 +14,14 @@ UNION ALL SELECT 'user_roles', COUNT(*) FROM user_roles
 UNION ALL SELECT 'periods', COUNT(*) FROM periods
 UNION ALL SELECT 'activity_types', COUNT(*) FROM activity_types
 UNION ALL SELECT 'partners', COUNT(*) FROM partners
-UNION ALL SELECT 'announcements', COUNT(*) FROM announcements
-UNION ALL SELECT 'vacancy_details', COUNT(*) FROM vacancy_details
+UNION ALL SELECT 'news', COUNT(*) FROM news
+UNION ALL SELECT 'news_attachments', COUNT(*) FROM news_attachments
+UNION ALL SELECT 'vacancies', COUNT(*) FROM vacancies
 UNION ALL SELECT 'vacancy_additional_fields', COUNT(*) FROM vacancy_additional_fields
 UNION ALL SELECT 'applications', COUNT(*) FROM applications
+UNION ALL SELECT 'selection_results', COUNT(*) FROM selection_results
+UNION ALL SELECT 'selection_result_items', COUNT(*) FROM selection_result_items
+UNION ALL SELECT 'guidelines', COUNT(*) FROM guidelines
 UNION ALL SELECT 'pdlk_participants', COUNT(*) FROM pdlk_participants
 UNION ALL SELECT 'participant_status_histories', COUNT(*) FROM participant_status_histories
 UNION ALL SELECT 'monev_questionnaires', COUNT(*) FROM monev_questionnaires
@@ -48,60 +51,63 @@ SELECT id, name, field, cooperation_status, is_active FROM partners ORDER BY nam
 SELECT id, name, academic_year, semester, start_date, end_date FROM periods ORDER BY start_date DESC;
 
 
--- 3a. Berita (announcements type = news)
-SELECT id, title, status, cover_image, published_at, created_by
-FROM announcements
-WHERE type = 'news'
-ORDER BY published_at DESC;
+-- 3a. Berita (news) beserta jumlah lampiran
+SELECT n.id, n.title, n.status, n.cover_image, n.published_at, n.created_by,
+       (SELECT COUNT(*) FROM news_attachments x WHERE x.news_id = n.id) AS jumlah_lampiran
+FROM news n
+ORDER BY n.published_at DESC;
 
 -- 3b. Lowongan dan status buka/tutup
-SELECT a.id AS announcement_id, v.id AS vacancy_id, a.title, p.name AS mitra,
+SELECT v.id AS vacancy_id, v.title, p.name AS mitra,
        t.name AS bentuk_kegiatan, v.registration_type, v.external_url,
        v.registration_start_date, v.registration_deadline, v.quota,
        CASE
-           WHEN a.status <> 'published' OR NOT a.is_active THEN 'Tidak tampil'
+           WHEN v.status <> 'published' OR NOT v.is_active THEN 'Tidak tampil'
            WHEN v.is_closed THEN 'Ditutup manual'
            WHEN v.registration_deadline < CURRENT_DATE THEN 'Lewat batas'
            WHEN v.registration_start_date > CURRENT_DATE THEN 'Belum dibuka'
            ELSE 'Dibuka'
        END AS status_lowongan
-FROM vacancy_details v
-JOIN announcements a ON a.id = v.announcement_id
+FROM vacancies v
 JOIN partners p ON p.id = v.partner_id
 JOIN activity_types t ON t.id = v.activity_type_id
-ORDER BY a.created_at DESC;
+ORDER BY v.created_at DESC;
 
 -- 3c. Isian tambahan per lowongan
-SELECT a.title AS lowongan, f.display_order, f.label, f.field_type, f.is_required
+SELECT v.title AS lowongan, f.display_order, f.label, f.field_type, f.is_required
 FROM vacancy_additional_fields f
-JOIN vacancy_details v ON v.id = f.vacancy_id
-JOIN announcements a ON a.id = v.announcement_id
-ORDER BY a.title, f.display_order;
+JOIN vacancies v ON v.id = f.vacancy_id
+ORDER BY v.title, f.display_order;
 
 
 -- 4a. Pendaftar (status: registered -> processing -> passed / failed)
 SELECT ap.id, ap.nim, ap.name, sp.code AS prodi, ap.semester, ap.gpa,
-       ap.phone, ap.email, a.title AS lowongan, ap.status,
+       ap.phone, ap.email, v.title AS lowongan, ap.status,
        ap.additional_answers, ap.created_at AS waktu_daftar, ap.processed_at
 FROM applications ap
-JOIN vacancy_details v ON v.id = ap.vacancy_id
-JOIN announcements a ON a.id = v.announcement_id
+JOIN vacancies v ON v.id = ap.vacancy_id
 LEFT JOIN study_programs sp ON sp.id = ap.study_program_id
 ORDER BY ap.created_at DESC;
 
 -- 4b. Jumlah pendaftar per lowongan dan status
-SELECT a.title AS lowongan,
+SELECT v.title AS lowongan,
        COUNT(ap.id) AS total,
        COUNT(CASE WHEN ap.status = 'registered' THEN 1 END) AS terdaftar,
        COUNT(CASE WHEN ap.status = 'processing' THEN 1 END) AS proses,
        COUNT(CASE WHEN ap.status = 'passed' THEN 1 END)     AS lulus,
        COUNT(CASE WHEN ap.status = 'failed' THEN 1 END)     AS tidak_lulus
-FROM vacancy_details v
-JOIN announcements a ON a.id = v.announcement_id
+FROM vacancies v
 LEFT JOIN applications ap ON ap.vacancy_id = v.id
 WHERE v.registration_type = 'internal'
-GROUP BY a.id, a.title
+GROUP BY v.id, v.title
 ORDER BY total DESC;
+
+-- 4c. Pengumuman hasil seleksi dan jumlah mahasiswa yang lulus
+SELECT r.id, r.title, v.title AS lowongan, r.status, r.published_at, r.attachment_path,
+       (SELECT COUNT(*) FROM selection_result_items i WHERE i.selection_result_id = r.id) AS jumlah_lulus
+FROM selection_results r
+LEFT JOIN vacancies v ON v.id = r.vacancy_id
+ORDER BY r.created_at DESC;
 
 
 -- 5a. Mahasiswa aktif PDLK (status: active / inactive / completed)
@@ -138,11 +144,10 @@ ORDER BY h.created_at DESC;
 
 
 -- 6. Alur: pendaftaran passed -> otomatis menjadi mahasiswa aktif
-SELECT ap.nim, ap.name, a.title AS lowongan, ap.status AS status_pendaftaran,
+SELECT ap.nim, ap.name, v.title AS lowongan, ap.status AS status_pendaftaran,
        pp.id AS id_peserta, pp.status AS status_peserta
 FROM applications ap
-JOIN vacancy_details v ON v.id = ap.vacancy_id
-JOIN announcements a ON a.id = v.announcement_id
+JOIN vacancies v ON v.id = ap.vacancy_id
 LEFT JOIN pdlk_participants pp ON pp.application_id = ap.id
 ORDER BY ap.created_at DESC;
 -- Benar bila setiap baris 'passed' memiliki id_peserta, baris lain kosong.
@@ -150,23 +155,19 @@ ORDER BY ap.created_at DESC;
 
 -- 7. Monev: mahasiswa aktif yang belum mengirim monev tengah / akhir
 SELECT pp.nim, pp.name, COALESCE(sp.code, '-') AS prodi,
-       CASE WHEN mid.id IS NULL THEN 'Belum' ELSE 'Sudah' END AS monev_tengah,
-       CASE WHEN fin.id IS NULL THEN 'Belum' ELSE 'Sudah' END AS monev_akhir
+       CASE WHEN EXISTS (
+           SELECT 1 FROM monev_responses r
+           JOIN monev_schedules s ON s.id = r.schedule_id
+           JOIN monev_questionnaires q ON q.id = s.questionnaire_id
+           WHERE r.participant_id = pp.id AND q.type = 'mid' AND r.status = 'submitted'
+       ) THEN 'Sudah' ELSE 'Belum' END AS monev_tengah,
+       CASE WHEN EXISTS (
+           SELECT 1 FROM monev_responses r
+           JOIN monev_schedules s ON s.id = r.schedule_id
+           JOIN monev_questionnaires q ON q.id = s.questionnaire_id
+           WHERE r.participant_id = pp.id AND q.type = 'final' AND r.status = 'submitted'
+       ) THEN 'Sudah' ELSE 'Belum' END AS monev_akhir
 FROM pdlk_participants pp
 LEFT JOIN study_programs sp ON sp.id = pp.study_program_id
-LEFT JOIN LATERAL (
-    SELECT r.id FROM monev_responses r
-    JOIN monev_schedules s ON s.id = r.schedule_id
-    JOIN monev_questionnaires q ON q.id = s.questionnaire_id
-    WHERE r.participant_id = pp.id AND q.type = 'mid' AND r.status = 'submitted'
-    LIMIT 1
-) mid ON TRUE
-LEFT JOIN LATERAL (
-    SELECT r.id FROM monev_responses r
-    JOIN monev_schedules s ON s.id = r.schedule_id
-    JOIN monev_questionnaires q ON q.id = s.questionnaire_id
-    WHERE r.participant_id = pp.id AND q.type = 'final' AND r.status = 'submitted'
-    LIMIT 1
-) fin ON TRUE
 WHERE pp.status = 'active'
 ORDER BY prodi, pp.name;

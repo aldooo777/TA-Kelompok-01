@@ -1,4 +1,4 @@
-{{-- $lampiran: koleksi announcement_attachments --}}
+{{-- $lampiran: koleksi lampiran (news_attachments atau lampiran hasil seleksi) --}}
 @if ($lampiran->isNotEmpty())
     <div class="p-card">
         <h2 class="p-card-title">Lampiran</h2>

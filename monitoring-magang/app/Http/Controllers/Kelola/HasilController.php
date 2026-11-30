@@ -3,16 +3,16 @@
 namespace App\Http\Controllers\Kelola;
 
 use App\Http\Controllers\Controller;
-use App\Support\Lampiran;
 use App\Support\Query;
 use App\Support\Sql;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /**
- * Pengumuman hasil seleksi: announcements (type = 'result') yang mengacu ke
- * lowongan asal (source_announcement_id) + daftar mahasiswa yang lulus
- * (announcement_result_items).
+ * Pengumuman hasil seleksi: selection_results (satu lowongan satu pengumuman)
+ * + daftar mahasiswa yang lulus (selection_result_items).
  */
 class HasilController extends Controller
 {
@@ -20,12 +20,12 @@ class HasilController extends Controller
     {
         return view('kelola.hasil.index', [
             'hasil' => Sql::paginate(
-                "SELECT a.*, src.title AS lowongan_title,
-                        (SELECT COUNT(*) FROM announcement_result_items i WHERE i.announcement_id = a.id AND i.is_active) AS jumlah
-                 FROM announcements a
-                 LEFT JOIN announcements src ON src.id = a.source_announcement_id
-                 WHERE a.type = 'result' AND a.is_active
-                 ORDER BY a.created_at DESC", [], 15
+                "SELECT r.*, v.title AS lowongan_title,
+                        (SELECT COUNT(*) FROM selection_result_items i WHERE i.selection_result_id = r.id AND i.is_active) AS jumlah
+                 FROM selection_results r
+                 LEFT JOIN vacancies v ON v.id = r.vacancy_id
+                 WHERE r.is_active
+                 ORDER BY r.created_at DESC", [], 15
             ),
         ]);
     }
@@ -38,7 +38,6 @@ class HasilController extends Controller
             'hasil' => null,
             'items' => $sumber ? $this->lulusDariPendaftaran($sumber->id) : collect(),
             'sumber' => $sumber,
-            'lampiran' => collect(),
         ] + $this->opsi());
     }
 
@@ -47,13 +46,12 @@ class HasilController extends Controller
         $data = $this->validasi($request);
 
         $id = Sql::transaction(function () use ($request, $data) {
-            $id = Sql::insert('announcements', $data['pengumuman'] + [
-                'type' => 'result',
-                'slug' => Query::slugUnik($data['pengumuman']['title']),
-                'published_at' => $data['pengumuman']['status'] === 'published' ? now() : null,
+            $id = Sql::insert('selection_results', $data['hasil'] + [
+                'slug' => Query::slugUnik($data['hasil']['title'], 'selection_results'),
+                'published_at' => $data['hasil']['status'] === 'published' ? now() : null,
+                'attachment_path' => $request->hasFile('lampiran_pdf') ? $request->file('lampiran_pdf')->store('hasil-seleksi', 'public') : null,
             ]);
             $this->simpanItem($id, $data['items']);
-            Lampiran::simpan($request, $id);
 
             return $id;
         });
@@ -67,26 +65,34 @@ class HasilController extends Controller
 
         return view('kelola.hasil.form', [
             'hasil' => $hasil,
-            'items' => Sql::all('SELECT * FROM announcement_result_items WHERE announcement_id = ? AND is_active ORDER BY display_order, id', [$id]),
-            'sumber' => $hasil->source_announcement_id ? Sql::one('SELECT id, title FROM announcements WHERE id = ?', [$hasil->source_announcement_id]) : null,
-            'lampiran' => Lampiran::daftar($id),
+            'items' => Sql::all('SELECT * FROM selection_result_items WHERE selection_result_id = ? AND is_active ORDER BY display_order, id', [$id]),
+            'sumber' => $hasil->vacancy_id ? Sql::one('SELECT id, title FROM vacancies WHERE id = ?', [$hasil->vacancy_id]) : null,
         ] + $this->opsi());
     }
 
     public function update(Request $request, int $id)
     {
         $hasil = $this->cari($id);
-        $data = $this->validasi($request);
+        $data = $this->validasi($request, $id);
 
-        if ($data['pengumuman']['status'] === 'published' && !$hasil->published_at) {
-            $data['pengumuman']['published_at'] = now();
+        if ($data['hasil']['status'] === 'published' && !$hasil->published_at) {
+            $data['hasil']['published_at'] = now();
         }
 
-        Sql::transaction(function () use ($request, $data, $id) {
-            Sql::update('announcements', $id, $data['pengumuman']);
-            DB::delete('DELETE FROM announcement_result_items WHERE announcement_id = ?', [$id]);
+        // Lampiran PDF: ganti bila ada file baru, hapus bila dicentang.
+        if ($request->hasFile('lampiran_pdf') || $request->boolean('hapus_lampiran_pdf')) {
+            if ($hasil->attachment_path) {
+                Storage::disk('public')->delete($hasil->attachment_path);
+            }
+            $data['hasil']['attachment_path'] = $request->hasFile('lampiran_pdf')
+                ? $request->file('lampiran_pdf')->store('hasil-seleksi', 'public')
+                : null;
+        }
+
+        Sql::transaction(function () use ($data, $id) {
+            Sql::update('selection_results', $id, $data['hasil']);
+            DB::delete('DELETE FROM selection_result_items WHERE selection_result_id = ?', [$id]);
             $this->simpanItem($id, $data['items']);
-            Lampiran::simpan($request, $id);
         });
 
         return back()->with('success', 'Pengumuman hasil diperbarui.');
@@ -95,32 +101,29 @@ class HasilController extends Controller
     public function destroy(int $id)
     {
         $this->cari($id);
-        Sql::update('announcements', $id, ['status' => 'archived', 'is_active' => false]);
+        Sql::update('selection_results', $id, ['status' => 'archived', 'is_active' => false]);
 
         return redirect()->route('kelola.hasil.index')->with('success', 'Pengumuman hasil dihapus dari daftar.');
     }
 
     private function cari(int $id): object
     {
-        return Sql::oneOrFail("SELECT * FROM announcements WHERE id = ? AND type = 'result'", [$id]);
+        return Sql::oneOrFail('SELECT * FROM selection_results WHERE id = ? AND is_active = true', [$id]);
     }
 
-    private function lowonganAsal(int $announcementId): object
+    private function lowonganAsal(int $vacancyId): object
     {
-        return Sql::oneOrFail(
-            "SELECT a.id, a.title, v.id AS vacancy_id, v.registration_type FROM announcements a
-             JOIN vacancy_details v ON v.announcement_id = a.id WHERE a.id = ?", [$announcementId]
-        );
+        return Sql::oneOrFail('SELECT id, title, registration_type FROM vacancies WHERE id = ?', [$vacancyId]);
     }
 
     /** Untuk lowongan internal: isi otomatis dari pendaftar berstatus Lulus. */
-    private function lulusDariPendaftaran(int $announcementId): \Illuminate\Support\Collection
+    private function lulusDariPendaftaran(int $vacancyId): \Illuminate\Support\Collection
     {
         return Sql::all(
-            "SELECT ap.name AS student_name, ap.nim, ap.study_program_id
-             FROM applications ap JOIN vacancy_details v ON v.id = ap.vacancy_id
-             WHERE v.announcement_id = ? AND ap.status = 'passed' AND ap.is_active
-             ORDER BY ap.name", [$announcementId]
+            "SELECT ap.id AS application_id, ap.name AS student_name, ap.nim, ap.study_program_id
+             FROM applications ap
+             WHERE ap.vacancy_id = ? AND ap.status = 'passed' AND ap.is_active
+             ORDER BY ap.name", [$vacancyId]
         );
     }
 
@@ -128,44 +131,48 @@ class HasilController extends Controller
     {
         return [
             'lowonganList' => Sql::all(
-                "SELECT a.id, a.title || CASE v.registration_type WHEN 'external' THEN ' (eksternal)' ELSE '' END AS label
-                 FROM announcements a JOIN vacancy_details v ON v.announcement_id = a.id
-                 WHERE a.type = 'vacancy' ORDER BY a.created_at DESC"
+                "SELECT v.id, v.title || CASE v.registration_type WHEN 'external' THEN ' (eksternal)' ELSE '' END AS label
+                 FROM vacancies v
+                 WHERE v.is_active ORDER BY v.created_at DESC"
             ),
             'prodiList' => Query::opsiProdi(),
         ];
     }
 
-    private function validasi(Request $request): array
+    private function validasi(Request $request, ?int $id = null): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'summary' => ['nullable', 'string', 'max:255'],
             'content' => ['nullable', 'string', 'max:10000'],
-            'source_announcement_id' => ['nullable', 'exists:announcements,id'],
+            'vacancy_id' => ['nullable', 'exists:vacancies,id', Rule::unique('selection_results', 'vacancy_id')->ignore($id)],
+            'lampiran_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'items' => ['nullable', 'array', 'max:500'],
+            'items.*.application_id' => ['nullable', 'exists:applications,id'],
             'items.*.nim' => ['nullable', 'string', 'max:30'],
             'items.*.student_name' => ['nullable', 'string', 'max:150'],
             'items.*.study_program_id' => ['nullable', 'exists:study_programs,id'],
-        ] + Lampiran::RULES);
+        ], [
+            'vacancy_id.unique' => 'Lowongan ini sudah memiliki pengumuman hasil. Ubah pengumuman yang sudah ada.',
+            'lampiran_pdf.mimes' => 'Lampiran harus berupa file PDF.',
+        ]);
 
         return [
-            'pengumuman' => [
+            'hasil' => [
                 'title' => $data['title'],
-                'summary' => $data['summary'] ?? null,
                 'content' => $data['content'] ?? '',
-                'source_announcement_id' => $data['source_announcement_id'] ?? null,
+                'vacancy_id' => $data['vacancy_id'] ?? null,
                 'status' => $request->boolean('terbit') ? 'published' : 'draft',
             ],
             'items' => collect($data['items'] ?? [])->filter(fn ($i) => trim((string) ($i['student_name'] ?? '')) !== '')->values()->all(),
         ];
     }
 
-    private function simpanItem(int $announcementId, array $items): void
+    private function simpanItem(int $hasilId, array $items): void
     {
         foreach ($items as $n => $i) {
-            Sql::insert('announcement_result_items', [
-                'announcement_id' => $announcementId,
+            Sql::insert('selection_result_items', [
+                'selection_result_id' => $hasilId,
+                'application_id' => ($i['application_id'] ?? null) ?: null,
                 'student_name' => trim($i['student_name']),
                 'nim' => trim((string) ($i['nim'] ?? '')),
                 'study_program_id' => $i['study_program_id'] ?? null,

@@ -34,7 +34,7 @@ class PublikController extends Controller
 
         $beritaItems = Sql::all(
             "SELECT a.*, 'berita' AS kategori_tab
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE " . Query::BERITA_TERBIT . "
              ORDER BY a.published_at DESC LIMIT 5"
         );
@@ -42,7 +42,7 @@ class PublikController extends Controller
         $hasilItems = sprint(2)
             ? Sql::all(
                 "SELECT a.*, 'seleksi' AS kategori_tab
-                 FROM announcements a
+                 FROM " . Query::PENGUMUMAN . " a
                  WHERE " . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . "
                  ORDER BY a.published_at DESC LIMIT 5"
             )
@@ -61,7 +61,7 @@ class PublikController extends Controller
         );
 
         return view('publik.beranda', [
-            'lowongan' => Sql::all(Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' ORDER BY a.published_at DESC, v.id DESC LIMIT 3'),
+            'lowongan' => Sql::all(Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' ORDER BY v.published_at DESC, v.id DESC LIMIT 3'),
             'pengumuman' => $pengumuman,
             'jenisKegiatan' => Sql::all('SELECT * FROM activity_types WHERE is_active = true ORDER BY display_order, name'),
             'struktur' => Sql::all('SELECT * FROM organization_positions WHERE is_active = true ORDER BY display_order, position_name LIMIT 6'),
@@ -72,7 +72,7 @@ class PublikController extends Controller
             'pesertaAktif' => $pesertaAktif,
             'statistik' => [
                 'lowongan' => (int) Sql::value(
-                    'SELECT COUNT(*) FROM vacancy_details v JOIN announcements a ON a.id = v.announcement_id WHERE ' . Query::LOWONGAN_TERBIT . '
+                    'SELECT COUNT(*) FROM vacancies v WHERE ' . Query::LOWONGAN_TERBIT . '
                      AND v.is_closed = false
                      AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE)
                      AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)'
@@ -118,14 +118,14 @@ class PublikController extends Controller
         }
 
         if (($q = trim((string) $request->query('q'))) !== '') {
-            $where[] = '(LOWER(a.title) LIKE ? OR LOWER(COALESCE(v.position, \'\')) LIKE ? OR LOWER(p.name) LIKE ?)';
+            $where[] = '(LOWER(v.title) LIKE ? OR LOWER(COALESCE(v.position, \'\')) LIKE ? OR LOWER(p.name) LIKE ?)';
             array_push($bind, ...array_fill(0, 3, '%' . mb_strtolower($q) . '%'));
         }
 
         $orderSql = match ($request->query('urut')) {
-            'terdekat' => 'v.registration_deadline IS NULL, v.registration_deadline ASC, a.published_at DESC',
-            'kuota'    => 'COALESCE(v.quota, 0) DESC, a.published_at DESC',
-            default    => 'a.published_at DESC, v.id DESC',
+            'terdekat' => 'v.registration_deadline IS NULL, v.registration_deadline ASC, v.published_at DESC',
+            'kuota'    => 'COALESCE(v.quota, 0) DESC, v.published_at DESC',
+            default    => 'v.published_at DESC, v.id DESC',
         };
 
         $lowongan = Sql::paginate(
@@ -165,7 +165,7 @@ class PublikController extends Controller
         $lowonganLainnya = Sql::all(
             Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' AND v.id <> ?
              ORDER BY CASE WHEN v.activity_type_id = ? THEN 0 ELSE 1 END,
-                      a.published_at DESC
+                      v.published_at DESC
              LIMIT 3',
             [$lowongan->id, $lowongan->activity_type_id]
         );
@@ -175,10 +175,10 @@ class PublikController extends Controller
             'lowongan' => $lowongan,
             'mitra' => $mitra,
             'lowonganLainnya' => $lowonganLainnya,
-            'lampiran' => self::lampiran($lowongan->announcement_id),
+            'lampiran' => collect(),
             'hasil' => Sql::all(
-                'SELECT a.title, a.slug FROM announcements a WHERE ' . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . ' AND a.source_announcement_id = ?',
-                [$lowongan->announcement_id]
+                'SELECT a.title, a.slug FROM ' . Query::PENGUMUMAN . ' a WHERE ' . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . ' AND a.vacancy_id = ?',
+                [$lowongan->id]
             ),
         ]);
     }
@@ -218,10 +218,8 @@ class PublikController extends Controller
         }
 
         $pengumuman = Sql::paginate(
-            "SELECT a.*,
-                    (SELECT COUNT(*) FROM announcement_attachments att WHERE att.announcement_id = a.id AND att.is_active = true) AS jumlah_lampiran,
-                    (SELECT att.file_name FROM announcement_attachments att WHERE att.announcement_id = a.id AND att.is_active = true ORDER BY att.id LIMIT 1) AS nama_lampiran
-             FROM announcements a
+            "SELECT a.*
+             FROM " . Query::PENGUMUMAN . " a
              WHERE " . implode(' AND ', $where) . '
              ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC',
             $bind,
@@ -232,13 +230,13 @@ class PublikController extends Controller
             "SELECT COUNT(CASE WHEN $allowedTypes THEN 1 END) AS semua,
                     COUNT(CASE WHEN a.type = 'news' THEN 1 END) AS berita,
                     COUNT(CASE WHEN a.type = 'result' THEN 1 END) AS hasil
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes"
         );
 
         $terbaru = Sql::all(
             "SELECT id, type, title, slug, published_at, created_at
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes
              ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC
              LIMIT 5"
@@ -246,7 +244,7 @@ class PublikController extends Controller
 
         $arsipBulan = Sql::all(
             "SELECT DATE_FORMAT(COALESCE(a.published_at, a.created_at), '%Y-%m') AS ym, COUNT(*) AS total
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes
              GROUP BY ym
              ORDER BY ym DESC
@@ -274,13 +272,13 @@ class PublikController extends Controller
             "SELECT COUNT(CASE WHEN $allowedTypes THEN 1 END) AS semua,
                     COUNT(CASE WHEN a.type = 'news' THEN 1 END) AS berita,
                     COUNT(CASE WHEN a.type = 'result' THEN 1 END) AS hasil
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes"
         );
 
         $terbaru = Sql::all(
             "SELECT id, type, title, slug, published_at, created_at
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes
              ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC
              LIMIT 5"
@@ -292,21 +290,21 @@ class PublikController extends Controller
     public function beritaDetail(string $slug)
     {
         $bolehHasil = sprint(2);
-        $berita = Sql::oneOrFail('SELECT * FROM announcements a WHERE ' . Query::BERITA_TERBIT . ' AND a.slug = ?', [$slug]);
+        $berita = Sql::oneOrFail('SELECT * FROM ' . Query::PENGUMUMAN . ' a WHERE ' . Query::BERITA_TERBIT . ' AND a.slug = ?', [$slug]);
         [$basePublish, $allowedTypes, $jumlahKategori, $terbaru] = self::dataSidebarPengumuman($bolehHasil);
 
         $urutan = Sql::all(
             "SELECT id, type, title, slug
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes
              ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC"
         );
-        $idx = $urutan->search(fn ($item) => $item->id === $berita->id);
+        $idx = $urutan->search(fn ($item) => $item->type === 'news' && (int) $item->id === (int) $berita->id);
 
         return view('publik.berita-show', [
             'berita' => $berita,
             'lampiran' => self::lampiran($berita->id),
-            'lainnya' => Sql::all('SELECT * FROM announcements a WHERE ' . Query::BERITA_TERBIT . ' AND a.id <> ? ORDER BY COALESCE(a.published_at, a.created_at) DESC LIMIT 3', [$berita->id]),
+            'lainnya' => Sql::all('SELECT * FROM ' . Query::PENGUMUMAN . ' a WHERE ' . Query::BERITA_TERBIT . ' AND a.id <> ? ORDER BY COALESCE(a.published_at, a.created_at) DESC LIMIT 3', [$berita->id]),
             'bolehHasil' => $bolehHasil,
             'jumlahKategori' => $jumlahKategori,
             'terbaru' => $terbaru,
@@ -319,34 +317,36 @@ class PublikController extends Controller
     {
         $bolehHasil = sprint(2);
         $hasil = Sql::oneOrFail(
-            'SELECT a.*, src.title AS lowongan_title, src.slug AS lowongan_slug,
+            "SELECT a.*, NULL AS summary, NULL AS cover_image, v.title AS lowongan_title, v.slug AS lowongan_slug,
                     v.location AS lowongan_location, p.name AS partner_name
-             FROM announcements a
-             LEFT JOIN announcements src ON src.id = a.source_announcement_id
-             LEFT JOIN vacancy_details v ON v.announcement_id = src.id
+             FROM selection_results a
+             LEFT JOIN vacancies v ON v.id = a.vacancy_id
              LEFT JOIN partners p ON p.id = v.partner_id
-             WHERE ' . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . ' AND a.slug = ?',
+             WHERE a.is_active = true AND a.status = 'published'
+               AND (a.published_at IS NULL OR a.published_at <= NOW()) AND a.slug = ?",
             [$slug]
         );
         [$basePublish, $allowedTypes, $jumlahKategori, $terbaru] = self::dataSidebarPengumuman($bolehHasil);
 
         $urutan = Sql::all(
             "SELECT id, type, title, slug
-             FROM announcements a
+             FROM " . Query::PENGUMUMAN . " a
              WHERE $basePublish AND $allowedTypes
              ORDER BY COALESCE(a.published_at, a.created_at) DESC, a.id DESC"
         );
-        $idx = $urutan->search(fn ($item) => $item->id === $hasil->id);
+        $idx = $urutan->search(fn ($item) => $item->type === 'result' && (int) $item->id === (int) $hasil->id);
 
         return view('publik.hasil-show', [
             'hasil' => $hasil,
             'items' => Sql::all(
-                'SELECT i.*, sp.level || \' \' || sp.name AS prodi FROM announcement_result_items i
+                'SELECT i.*, sp.level || \' \' || sp.name AS prodi FROM selection_result_items i
                  LEFT JOIN study_programs sp ON sp.id = i.study_program_id
-                 WHERE i.announcement_id = ? AND i.is_active ORDER BY i.display_order, i.id',
+                 WHERE i.selection_result_id = ? AND i.is_active ORDER BY i.display_order, i.id',
                 [$hasil->id]
             ),
-            'lampiran' => self::lampiran($hasil->id),
+            'lampiran' => $hasil->attachment_path
+                ? collect([(object) ['file_path' => $hasil->attachment_path, 'file_name' => 'Daftar nama (PDF)', 'file_size' => null]])
+                : collect(),
             'bolehHasil' => $bolehHasil,
             'jumlahKategori' => $jumlahKategori,
             'terbaru' => $terbaru,
@@ -359,8 +359,8 @@ class PublikController extends Controller
     {
         return view('publik.hasil-index', [
             'hasil' => Sql::paginate(
-                "SELECT a.*, (SELECT COUNT(*) FROM announcement_result_items i WHERE i.announcement_id = a.id AND i.is_active) AS jumlah
-                 FROM announcements a WHERE " . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . "
+                "SELECT a.*, (SELECT COUNT(*) FROM selection_result_items i WHERE i.selection_result_id = a.id AND i.is_active) AS jumlah
+                 FROM " . Query::PENGUMUMAN . " a WHERE " . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . "
                  ORDER BY a.published_at DESC", [], 12
             ),
         ]);
@@ -405,7 +405,7 @@ class PublikController extends Controller
                  AND v.is_closed = false
                  AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE)
                  AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)
-                 ORDER BY a.published_at DESC"
+                 ORDER BY v.published_at DESC"
             )->groupBy('partner_id');
         }
 
@@ -535,14 +535,13 @@ class PublikController extends Controller
         $lowonganTerkait = Sql::all(
             Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' AND v.activity_type_id = ?
              ORDER BY CASE WHEN v.is_closed = false AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE) THEN 0 ELSE 1 END,
-                      a.published_at DESC
+                      v.published_at DESC
              LIMIT 3',
             [$jenis->id]
         );
 
         $jumlahLowonganAktif = (int) Sql::value(
-            'SELECT COUNT(*) FROM vacancy_details v
-             JOIN announcements a ON a.id = v.announcement_id
+            'SELECT COUNT(*) FROM vacancies v
              WHERE ' . Query::LOWONGAN_TERBIT . '
                AND v.activity_type_id = ?
                AND v.is_closed = false
@@ -685,11 +684,12 @@ class PublikController extends Controller
 
     public static function cariLowongan(string $slug): object
     {
-        return Sql::oneOrFail(Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' AND a.slug = ?', [$slug]);
+        return Sql::oneOrFail(Query::LOWONGAN . ' WHERE ' . Query::LOWONGAN_TERBIT . ' AND v.slug = ?', [$slug]);
     }
 
-    public static function lampiran(int $announcementId): \Illuminate\Support\Collection
+    /** Lampiran berita (news_attachments). */
+    public static function lampiran(int $newsId): \Illuminate\Support\Collection
     {
-        return Sql::all('SELECT * FROM announcement_attachments WHERE announcement_id = ? AND is_active = true ORDER BY id', [$announcementId]);
+        return Sql::all('SELECT * FROM news_attachments WHERE news_id = ? AND is_active = true ORDER BY id', [$newsId]);
     }
 }

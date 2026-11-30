@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Berita oleh Staf UPT (announcements.type = 'news'), query SQL langsung.
+ * Berita oleh Staf UPT (tabel news + news_attachments), query SQL langsung.
  * Dibuat sesederhana unggah foto + narasi (seperti posting media sosial).
  */
 class PostinganController extends Controller
@@ -18,10 +18,10 @@ class PostinganController extends Controller
     public function index()
     {
         $berita = Sql::paginate(
-            "SELECT a.*, (SELECT COUNT(*) FROM announcement_attachments l WHERE l.announcement_id = a.id) AS jumlah_lampiran
-             FROM announcements a
-             WHERE a.type = 'news' AND a.is_active = true
-             ORDER BY a.created_at DESC",
+            "SELECT n.*, (SELECT COUNT(*) FROM news_attachments l WHERE l.news_id = n.id AND l.is_active = true) AS jumlah_lampiran
+             FROM news n
+             WHERE n.is_active = true
+             ORDER BY n.created_at DESC",
             [], 15
         );
 
@@ -38,9 +38,8 @@ class PostinganController extends Controller
         $data = $this->validasi($request);
 
         Sql::transaction(function () use ($request, $data) {
-            $id = Sql::insert('announcements', $data + [
-                'type' => 'news',
-                'slug' => Query::slugUnik($data['title']),
+            $id = Sql::insert('news', $data + [
+                'slug' => Query::slugUnik($data['title'], 'news'),
                 'published_at' => $data['status'] === 'published' ? now() : null,
             ]);
             Lampiran::simpan($request, $id);
@@ -67,7 +66,7 @@ class PostinganController extends Controller
         }
 
         Sql::transaction(function () use ($request, $data, $id) {
-            Sql::update('announcements', $id, $data);
+            Sql::update('news', $id, $data);
             Lampiran::simpan($request, $id);
         });
 
@@ -78,14 +77,14 @@ class PostinganController extends Controller
     public function destroy(int $id)
     {
         $this->cari($id);
-        Sql::update('announcements', $id, ['status' => 'archived', 'is_active' => false]);
+        Sql::update('news', $id, ['status' => 'archived', 'is_active' => false]);
 
         return redirect()->route('kelola.postingan.index')->with('success', 'Berita dihapus dari daftar.');
     }
 
     private function cari(int $id): object
     {
-        return Sql::oneOrFail("SELECT * FROM announcements WHERE id = ? AND type = 'news'", [$id]);
+        return Sql::oneOrFail('SELECT * FROM news WHERE id = ? AND is_active = true', [$id]);
     }
 
     private function validasi(Request $request, ?object $berita = null): array
@@ -94,7 +93,6 @@ class PostinganController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'summary' => ['nullable', 'string', 'max:255'],
             'content' => ['required', 'string', 'max:10000'],
-            'expired_at' => ['nullable', 'date'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ] + Lampiran::RULES, [
             'title.required' => 'Judul wajib diisi.',
@@ -107,7 +105,6 @@ class PostinganController extends Controller
             'title' => $data['title'],
             'summary' => $data['summary'] ?? null,
             'content' => $data['content'],
-            'expired_at' => $data['expired_at'] ?? null,
             'status' => $request->boolean('terbit') ? 'published' : 'draft',
         ];
 

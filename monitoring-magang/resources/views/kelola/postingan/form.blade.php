@@ -53,13 +53,6 @@
                           placeholder="Tuliskan isi berita...">{{ old('content', $berita?->content) }}</textarea>
             </div>
 
-            <div class="p-field">
-                <label for="expired_at">Tampil sampai <span class="p-optional">(opsional)</span></label>
-                <input type="datetime-local" id="expired_at" name="expired_at" class="p-input"
-                       value="{{ old('expired_at', $berita?->expired_at ? substr(str_replace(' ', 'T', $berita->expired_at), 0, 16) : '') }}">
-                <p class="p-help">Kosongkan bila berita tampil seterusnya.</p>
-            </div>
-
             @include('partials.form-lampiran', ['lampiran' => $lampiran])
 
             <div class="p-field p-span-2">

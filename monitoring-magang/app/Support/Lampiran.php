@@ -5,7 +5,7 @@ namespace App\Support;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
-/** Lampiran pengumuman (announcement_attachments). */
+/** Lampiran berita (news_attachments). */
 class Lampiran
 {
     public const RULES = [
@@ -14,28 +14,28 @@ class Lampiran
         'hapus_lampiran' => ['nullable', 'array'],
     ];
 
-    public static function simpan(Request $request, int $announcementId): void
+    public static function simpan(Request $request, int $newsId): void
     {
         foreach ($request->file('lampiran', []) as $file) {
-            Sql::insert('announcement_attachments', [
-                'announcement_id' => $announcementId,
-                'file_path' => $file->store("lampiran/$announcementId", 'public'),
+            Sql::insert('news_attachments', [
+                'news_id' => $newsId,
+                'file_path' => $file->store("lampiran/berita-$newsId", 'public'),
                 'file_name' => mb_substr($file->getClientOriginalName(), 0, 255),
                 'file_size' => $file->getSize(),
             ]);
         }
 
         foreach ((array) $request->input('hapus_lampiran', []) as $id) {
-            $l = Sql::one('SELECT * FROM announcement_attachments WHERE id = ? AND announcement_id = ?', [$id, $announcementId]);
+            $l = Sql::one('SELECT * FROM news_attachments WHERE id = ? AND news_id = ?', [$id, $newsId]);
             if ($l) {
                 Storage::disk('public')->delete($l->file_path);
-                Sql::delete('announcement_attachments', $l->id);
+                Sql::delete('news_attachments', $l->id);
             }
         }
     }
 
-    public static function daftar(int $announcementId): \Illuminate\Support\Collection
+    public static function daftar(int $newsId): \Illuminate\Support\Collection
     {
-        return Sql::all('SELECT * FROM announcement_attachments WHERE announcement_id = ? ORDER BY id', [$announcementId]);
+        return Sql::all('SELECT * FROM news_attachments WHERE news_id = ? AND is_active = true ORDER BY id', [$newsId]);
     }
 }

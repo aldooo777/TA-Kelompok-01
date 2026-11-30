@@ -1,6 +1,6 @@
 -- =====================================================================
--- SKEMA DATABASE SISTEM INFORMASI PDLK - UPT PP-ESTEM IT DEL (MySQL / MariaDB)
--- Satu-satunya query pembuat database (27 tabel + data referensi awal).
+-- SKEMA DATABASE SISTEM INFORMASI PDLK - UPT PP-ESTEM IT DEL (MySQL / MariaDB) - DBML v3
+-- Satu-satunya query pembuat database (26 tabel + data referensi awal).
 --
 -- Cara pakai (XAMPP / phpMyAdmin):
 --   1. Buat database monitoring_pdlk dengan collation utf8mb4_unicode_ci.
@@ -20,6 +20,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 -- 1. Hapus tabel lama
 DROP TABLE IF EXISTS
+    selection_result_items, selection_results, news_attachments, news, vacancies, guidelines,
     notifications, submission_histories, activity_submissions, sessions, cache, cache_locks,
     jobs, job_batches, failed_jobs, migrations, password_reset_tokens, personal_access_tokens,
     monev_jawaban, monev_pengisian, kuesioner_pertanyaan, kuesioner_monev, bukti_pelaksanaan, progres_pelaksanaan,
@@ -189,9 +190,24 @@ CREATE TABLE `gallery_items` (
     `is_active` BOOLEAN DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `announcements` (
+CREATE TABLE `guidelines` (
     `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `type` VARCHAR(255) CHECK (type IN ('news','vacancy','result')),
+    `title` VARCHAR(255) COMMENT 'Mis. Panduan Pelaksanaan PDLK IT Del 2026',
+    `description` TEXT,
+    `document_year` SMALLINT COMMENT 'Tahun terbit pedoman',
+    `file_path` VARCHAR(255),
+    `file_name` VARCHAR(255),
+    `file_size` BIGINT,
+    `display_order` INTEGER,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `created_by` BIGINT,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_by` BIGINT,
+    `is_active` BOOLEAN DEFAULT TRUE COMMENT 'false = disembunyikan dari halaman guest'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `news` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `title` VARCHAR(255),
     `slug` VARCHAR(255) UNIQUE,
     `summary` VARCHAR(255),
@@ -199,8 +215,6 @@ CREATE TABLE `announcements` (
     `cover_image` VARCHAR(255),
     `status` VARCHAR(255) DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
     `published_at` DATETIME,
-    `expired_at` DATETIME,
-    `source_announcement_id` BIGINT COMMENT 'Hanya type=result: acuan ke lowongan asal',
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `created_by` BIGINT,
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -208,21 +222,39 @@ CREATE TABLE `announcements` (
     `is_active` BOOLEAN DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `vacancy_details` (
+CREATE TABLE `news_attachments` (
     `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `announcement_id` BIGINT UNIQUE,
+    `news_id` BIGINT,
+    `file_path` VARCHAR(255),
+    `file_name` VARCHAR(255),
+    `file_size` BIGINT,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `created_by` BIGINT,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_by` BIGINT,
+    `is_active` BOOLEAN DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `vacancies` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `title` VARCHAR(255),
+    `slug` VARCHAR(255) UNIQUE,
     `partner_id` BIGINT,
     `activity_type_id` BIGINT,
     `period_id` BIGINT,
     `position` VARCHAR(255),
     `location` VARCHAR(255),
     `quota` INTEGER,
+    `description` TEXT,
     `criteria` TEXT,
+    `poster_image` VARCHAR(255),
     `registration_type` VARCHAR(255) DEFAULT 'internal' CHECK (registration_type IN ('internal','external')),
     `external_url` VARCHAR(255) COMMENT 'Terisi jika registration_type = external',
     `registration_start_date` DATE,
     `registration_deadline` DATE,
     `is_closed` BOOLEAN DEFAULT FALSE COMMENT 'Tutup manual sebelum deadline',
+    `status` VARCHAR(255) DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
+    `published_at` DATETIME,
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `created_by` BIGINT,
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -236,33 +268,6 @@ CREATE TABLE `vacancy_additional_fields` (
     `label` VARCHAR(255),
     `field_type` VARCHAR(255) CHECK (field_type IN ('text','textarea','number','url')),
     `is_required` BOOLEAN DEFAULT FALSE,
-    `display_order` INTEGER,
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `created_by` BIGINT,
-    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `updated_by` BIGINT,
-    `is_active` BOOLEAN DEFAULT TRUE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `announcement_attachments` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `announcement_id` BIGINT,
-    `file_path` VARCHAR(255),
-    `file_name` VARCHAR(255),
-    `file_size` BIGINT,
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `created_by` BIGINT,
-    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `updated_by` BIGINT,
-    `is_active` BOOLEAN DEFAULT TRUE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `announcement_result_items` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `announcement_id` BIGINT,
-    `student_name` VARCHAR(255),
-    `nim` VARCHAR(255),
-    `study_program_id` BIGINT,
     `display_order` INTEGER,
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `created_by` BIGINT,
@@ -296,6 +301,37 @@ CREATE TABLE `applications` (
     `is_active` BOOLEAN DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `selection_results` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `vacancy_id` BIGINT UNIQUE COMMENT 'Satu lowongan satu pengumuman hasil',
+    `title` VARCHAR(255),
+    `slug` VARCHAR(255) UNIQUE,
+    `content` TEXT,
+    `attachment_path` VARCHAR(255) COMMENT 'Opsional: daftar nama dalam PDF',
+    `status` VARCHAR(255) DEFAULT 'draft' CHECK (status IN ('draft','published','archived')),
+    `published_at` DATETIME,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `created_by` BIGINT,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_by` BIGINT,
+    `is_active` BOOLEAN DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `selection_result_items` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `selection_result_id` BIGINT,
+    `application_id` BIGINT COMMENT 'Terisi jika ditarik dari pendaftar Lulus (internal); kosong jika diketik manual (eksternal)',
+    `student_name` VARCHAR(255),
+    `nim` VARCHAR(255),
+    `study_program_id` BIGINT,
+    `display_order` INTEGER,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `created_by` BIGINT,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_by` BIGINT,
+    `is_active` BOOLEAN DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `pdlk_participants` (
     `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `user_id` BIGINT,
@@ -318,7 +354,6 @@ CREATE TABLE `pdlk_participants` (
     `work_mode` VARCHAR(255) COMMENT 'Diperbarui mahasiswa' CHECK (work_mode IN ('onsite','online','remote')),
     `location` VARCHAR(255),
     `inactive_reason` TEXT,
-    `mentor_contact` VARCHAR(255) COMMENT 'Kontak pembimbing lapangan (HP/email)',
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `created_by` BIGINT,
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -408,90 +443,6 @@ CREATE TABLE `monev_answers` (
     `is_active` BOOLEAN DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE `activity_submissions` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `submission_type` VARCHAR(255) NOT NULL CHECK (submission_type IN ('after_selection','independent')),
-    `user_id` BIGINT NOT NULL,
-    `application_id` BIGINT COMMENT 'Terisi untuk after_selection: pendaftaran yang lulus',
-    `participant_id` BIGINT COMMENT 'Terisi setelah disetujui UPT: data mahasiswa aktif yang dibuat/diperbarui',
-    `nim` VARCHAR(255) NOT NULL,
-    `name` VARCHAR(255) NOT NULL,
-    `study_program_id` BIGINT,
-    `period_id` BIGINT,
-    `activity_type_id` BIGINT,
-    `partner_id` BIGINT,
-    `partner_address` VARCHAR(255),
-    `position` VARCHAR(255),
-    `job_description` TEXT,
-    `location` VARCHAR(255),
-    `work_mode` VARCHAR(255) CHECK (work_mode IN ('onsite','online','remote')),
-    `start_date` DATE,
-    `end_date` DATE,
-    `mentor_name` VARCHAR(255),
-    `mentor_contact` VARCHAR(255),
-    `advisor_name` VARCHAR(255),
-    `document_path` VARCHAR(255),
-    `document_original_name` VARCHAR(255),
-    `status` VARCHAR(255) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','pending_coordinator','rejected_coordinator','pending_upt','rejected_upt','approved')),
-    `last_reason` TEXT COMMENT 'Alasan penolakan terakhir (riwayat lengkap di submission_histories)',
-    `submitted_at` DATETIME COMMENT 'Waktu kirim/kirim ulang terakhir',
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `created_by` BIGINT,
-    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `updated_by` BIGINT,
-    `is_active` BOOLEAN DEFAULT TRUE,
-    CONSTRAINT activity_submissions_tanggal_check CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date),
-    CONSTRAINT activity_submissions_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id),
-    CONSTRAINT activity_submissions_application_id_fkey FOREIGN KEY (application_id) REFERENCES applications(id),
-    CONSTRAINT activity_submissions_participant_id_fkey FOREIGN KEY (participant_id) REFERENCES pdlk_participants(id),
-    CONSTRAINT activity_submissions_study_program_id_fkey FOREIGN KEY (study_program_id) REFERENCES study_programs(id),
-    CONSTRAINT activity_submissions_period_id_fkey FOREIGN KEY (period_id) REFERENCES periods(id),
-    CONSTRAINT activity_submissions_activity_type_id_fkey FOREIGN KEY (activity_type_id) REFERENCES activity_types(id),
-    CONSTRAINT activity_submissions_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES partners(id),
-    CONSTRAINT activity_submissions_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT activity_submissions_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `submission_histories` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `submission_id` BIGINT NOT NULL,
-    `action` VARCHAR(255) NOT NULL CHECK (action IN ('submitted','resubmitted','approved','rejected')),
-    `actor_role` VARCHAR(255) CHECK (actor_role IN ('student','pdlk_coordinator','upt_staff')),
-    `old_status` VARCHAR(255),
-    `new_status` VARCHAR(255),
-    `reason` TEXT COMMENT 'Wajib diisi bila action = rejected',
-    `notes` TEXT,
-    `data_snapshot` JSON COMMENT 'Salinan data pengajuan saat itu (riwayat perubahan data)',
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Waktu verifikasi/pengiriman',
-    `created_by` BIGINT COMMENT 'Pengguna yang mengirim atau memverifikasi',
-    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `updated_by` BIGINT,
-    `is_active` BOOLEAN DEFAULT TRUE,
-    CONSTRAINT submission_histories_alasan_check CHECK (action <> 'rejected' OR NULLIF(TRIM(reason), '') IS NOT NULL),
-    CONSTRAINT submission_histories_submission_id_fkey FOREIGN KEY (submission_id) REFERENCES activity_submissions(id) ON DELETE CASCADE,
-    CONSTRAINT submission_histories_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT submission_histories_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE `notifications` (
-    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    `user_id` BIGINT NOT NULL,
-    `type` VARCHAR(255) NOT NULL CHECK (type IN ( 'selection_result','data_requested','submission_approved','submission_rejected', 'submission_forwarded','monev_reminder','other')),
-    `title` VARCHAR(255) NOT NULL,
-    `message` TEXT,
-    `url` VARCHAR(255),
-    `read_at` DATETIME,
-    `emailed_at` DATETIME COMMENT 'Terisi bila notifikasi juga dikirim ke email (hasil seleksi)',
-    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `created_by` BIGINT,
-    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
-    `updated_by` BIGINT,
-    `is_active` BOOLEAN DEFAULT TRUE,
-    CONSTRAINT notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT notifications_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT notifications_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 -- 3. Index dan relasi
 ALTER TABLE user_roles ADD CONSTRAINT user_roles_user_id_role_id_study_program_id_unique UNIQUE (user_id, role_id, study_program_id);
 ALTER TABLE applications ADD CONSTRAINT applications_vacancy_id_nim_unique UNIQUE (vacancy_id, nim);
@@ -529,26 +480,30 @@ ALTER TABLE galleries ADD CONSTRAINT galleries_updated_by_fkey FOREIGN KEY (upda
 ALTER TABLE gallery_items ADD CONSTRAINT gallery_items_gallery_id_fkey FOREIGN KEY (gallery_id) REFERENCES galleries(id) ON DELETE CASCADE;
 ALTER TABLE gallery_items ADD CONSTRAINT gallery_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
 ALTER TABLE gallery_items ADD CONSTRAINT gallery_items_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-ALTER TABLE announcements ADD CONSTRAINT announcements_source_announcement_id_fkey FOREIGN KEY (source_announcement_id) REFERENCES announcements(id);
-ALTER TABLE announcements ADD CONSTRAINT announcements_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
-ALTER TABLE announcements ADD CONSTRAINT announcements_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-ALTER TABLE vacancy_details ADD CONSTRAINT vacancy_details_announcement_id_fkey FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE;
-ALTER TABLE vacancy_details ADD CONSTRAINT vacancy_details_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES partners(id);
-ALTER TABLE vacancy_details ADD CONSTRAINT vacancy_details_activity_type_id_fkey FOREIGN KEY (activity_type_id) REFERENCES activity_types(id);
-ALTER TABLE vacancy_details ADD CONSTRAINT vacancy_details_period_id_fkey FOREIGN KEY (period_id) REFERENCES periods(id);
-ALTER TABLE vacancy_details ADD CONSTRAINT vacancy_details_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
-ALTER TABLE vacancy_details ADD CONSTRAINT vacancy_details_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancy_details(id) ON DELETE CASCADE;
+ALTER TABLE guidelines ADD CONSTRAINT guidelines_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE guidelines ADD CONSTRAINT guidelines_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE news ADD CONSTRAINT news_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE news ADD CONSTRAINT news_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE news_attachments ADD CONSTRAINT news_attachments_news_id_fkey FOREIGN KEY (news_id) REFERENCES news(id) ON DELETE CASCADE;
+ALTER TABLE news_attachments ADD CONSTRAINT news_attachments_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE news_attachments ADD CONSTRAINT news_attachments_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE vacancies ADD CONSTRAINT vacancies_partner_id_fkey FOREIGN KEY (partner_id) REFERENCES partners(id);
+ALTER TABLE vacancies ADD CONSTRAINT vacancies_activity_type_id_fkey FOREIGN KEY (activity_type_id) REFERENCES activity_types(id);
+ALTER TABLE vacancies ADD CONSTRAINT vacancies_period_id_fkey FOREIGN KEY (period_id) REFERENCES periods(id);
+ALTER TABLE vacancies ADD CONSTRAINT vacancies_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE vacancies ADD CONSTRAINT vacancies_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE selection_results ADD CONSTRAINT selection_results_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancies(id);
+ALTER TABLE selection_results ADD CONSTRAINT selection_results_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE selection_results ADD CONSTRAINT selection_results_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE selection_result_items ADD CONSTRAINT selection_result_items_selection_result_id_fkey FOREIGN KEY (selection_result_id) REFERENCES selection_results(id) ON DELETE CASCADE;
+ALTER TABLE selection_result_items ADD CONSTRAINT selection_result_items_application_id_fkey FOREIGN KEY (application_id) REFERENCES applications(id);
+ALTER TABLE selection_result_items ADD CONSTRAINT selection_result_items_study_program_id_fkey FOREIGN KEY (study_program_id) REFERENCES study_programs(id);
+ALTER TABLE selection_result_items ADD CONSTRAINT selection_result_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE selection_result_items ADD CONSTRAINT selection_result_items_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancies(id) ON DELETE CASCADE;
 ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
 ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-ALTER TABLE announcement_attachments ADD CONSTRAINT announcement_attachments_announcement_id_fkey FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE;
-ALTER TABLE announcement_attachments ADD CONSTRAINT announcement_attachments_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
-ALTER TABLE announcement_attachments ADD CONSTRAINT announcement_attachments_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-ALTER TABLE announcement_result_items ADD CONSTRAINT announcement_result_items_announcement_id_fkey FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE;
-ALTER TABLE announcement_result_items ADD CONSTRAINT announcement_result_items_study_program_id_fkey FOREIGN KEY (study_program_id) REFERENCES study_programs(id);
-ALTER TABLE announcement_result_items ADD CONSTRAINT announcement_result_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
-ALTER TABLE announcement_result_items ADD CONSTRAINT announcement_result_items_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-ALTER TABLE applications ADD CONSTRAINT applications_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancy_details(id);
+ALTER TABLE applications ADD CONSTRAINT applications_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancies(id);
 ALTER TABLE applications ADD CONSTRAINT applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id);
 ALTER TABLE applications ADD CONSTRAINT applications_study_program_id_fkey FOREIGN KEY (study_program_id) REFERENCES study_programs(id);
 ALTER TABLE applications ADD CONSTRAINT applications_processed_by_fkey FOREIGN KEY (processed_by) REFERENCES users(id);
@@ -582,11 +537,6 @@ ALTER TABLE monev_answers ADD CONSTRAINT monev_answers_response_id_fkey FOREIGN 
 ALTER TABLE monev_answers ADD CONSTRAINT monev_answers_question_id_fkey FOREIGN KEY (question_id) REFERENCES monev_questions(id);
 ALTER TABLE monev_answers ADD CONSTRAINT monev_answers_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
 ALTER TABLE monev_answers ADD CONSTRAINT monev_answers_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
-CREATE INDEX activity_submissions_status_index ON activity_submissions (status);
-CREATE INDEX activity_submissions_nim_index ON activity_submissions (nim);
-CREATE INDEX submission_histories_submission_id_index ON submission_histories (submission_id);
-CREATE INDEX notifications_user_id_read_at_index ON notifications (user_id, read_at);
-CREATE UNIQUE INDEX activity_submissions_application_id_unique ON activity_submissions (application_id);  -- NULL boleh lebih dari satu
 
 INSERT INTO roles (code, name) VALUES
     ('student',          'Mahasiswa'),
@@ -617,7 +567,7 @@ INSERT INTO study_programs (code, name, level) VALUES
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- Cek: harus tepat 27 tabel
+-- Cek: harus tepat 26 tabel
 SELECT COUNT(*) AS jumlah_tabel
 FROM information_schema.tables
 WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';

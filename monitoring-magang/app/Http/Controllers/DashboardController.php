@@ -71,7 +71,7 @@ class DashboardController extends Controller
              AND v.is_closed = false
              AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE)
              AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)
-             ORDER BY v.registration_deadline IS NULL, v.registration_deadline ASC, a.published_at DESC
+             ORDER BY v.registration_deadline IS NULL, v.registration_deadline ASC, v.published_at DESC
              LIMIT 3'
         );
 
@@ -131,28 +131,27 @@ class DashboardController extends Controller
             : null;
 
         $jumlahLowonganDibuka = (int) Sql::value(
-            'SELECT COUNT(*) FROM vacancy_details v JOIN announcements a ON a.id = v.announcement_id WHERE ' . Query::LOWONGAN_TERBIT . '
+            'SELECT COUNT(*) FROM vacancies v WHERE ' . Query::LOWONGAN_TERBIT . '
              AND v.is_closed = false
              AND (v.registration_start_date IS NULL OR v.registration_start_date <= CURRENT_DATE)
              AND (v.registration_deadline IS NULL OR v.registration_deadline >= CURRENT_DATE)'
         );
 
         $jumlahLowonganMendesak = (int) Sql::value(
-            'SELECT COUNT(*) FROM vacancy_details v JOIN announcements a ON a.id = v.announcement_id WHERE ' . Query::LOWONGAN_TERBIT . "
+            'SELECT COUNT(*) FROM vacancies v WHERE ' . Query::LOWONGAN_TERBIT . "
              AND v.is_closed = false
              AND v.registration_deadline BETWEEN CURRENT_DATE AND CURRENT_DATE + INTERVAL 7 DAY"
         );
 
-        $jumlahBerita = (int) Sql::value('SELECT COUNT(*) FROM announcements a WHERE ' . Query::BERITA_TERBIT);
+        $jumlahBerita = (int) Sql::value('SELECT COUNT(*) FROM ' . Query::PENGUMUMAN . ' a WHERE ' . Query::BERITA_TERBIT);
 
         $pelamarTerbaru = $staf
             ? Sql::all(
                 "SELECT ap.id, ap.name, ap.nim, ap.status, ap.created_at,
-                        a.title AS vacancy_title, p.name AS partner_name,
+                        v.title AS vacancy_title, p.name AS partner_name,
                         COALESCE(sp.level || ' ' || sp.name, '-') AS prodi
                  FROM applications ap
-                 JOIN vacancy_details v ON v.id = ap.vacancy_id
-                 JOIN announcements a ON a.id = v.announcement_id
+                 JOIN vacancies v ON v.id = ap.vacancy_id
                  JOIN partners p ON p.id = v.partner_id
                  LEFT JOIN study_programs sp ON sp.id = ap.study_program_id
                  WHERE ap.is_active = true AND ap.status IN ('registered', 'processing')
@@ -186,10 +185,9 @@ class DashboardController extends Controller
 
         $lowonganSegeraTutup = $staf
             ? Sql::all(
-                'SELECT v.id, a.title, a.slug, p.name AS partner_name, v.registration_deadline,
+                'SELECT v.id, v.title, v.slug, p.name AS partner_name, v.registration_deadline,
                         (SELECT COUNT(*) FROM applications ap WHERE ap.vacancy_id = v.id AND ap.is_active = true) AS jumlah_pelamar
-                 FROM vacancy_details v
-                 JOIN announcements a ON a.id = v.announcement_id
+                 FROM vacancies v
                  JOIN partners p ON p.id = v.partner_id
                  WHERE ' . Query::LOWONGAN_TERBIT . '
                    AND v.is_closed = false

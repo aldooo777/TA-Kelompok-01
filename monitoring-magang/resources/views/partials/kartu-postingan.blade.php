@@ -1,4 +1,4 @@
-{{-- Kartu berita ala feed. $item: baris announcements (type news) --}}
+{{-- Kartu berita ala feed. $item: baris berita (news) atau hasil seleksi --}}
 <a href="{{ route('berita.show', $item->slug) }}" class="p-post">
     <div class="p-post-media">
         @if ($item->cover_image)

@@ -307,7 +307,7 @@
                         </div>
                     @endif
 
-                    {{-- LAMPIRAN DOKUMEN (Dinamis dari announcement_attachments) --}}
+                    {{-- LAMPIRAN DOKUMEN (lowongan tidak memiliki lampiran pada skema v3) --}}
                     @if ($lampiran->isNotEmpty())
                         <div>
                             <div class="mb-4">

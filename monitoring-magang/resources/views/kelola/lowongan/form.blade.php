@@ -116,11 +116,6 @@
                 </div>
 
                 <div class="p-field p-span-2">
-                    <label for="summary">Ringkasan <span class="p-optional">(opsional)</span></label>
-                    <input id="summary" name="summary" class="p-input" maxlength="255" value="{{ old('summary', $l?->summary) }}">
-                </div>
-
-                <div class="p-field p-span-2">
                     <label for="content">Deskripsi kegiatan <span class="p-required">*</span></label>
                     <textarea id="content" name="content" class="p-textarea" rows="6" required>{{ old('content', $l?->content) }}</textarea>
                 </div>
@@ -130,14 +125,6 @@
                     <textarea id="criteria" name="criteria" class="p-textarea" rows="6" required
                               placeholder="Contoh:&#10;- Mahasiswa semester 5 ke atas&#10;- IPK minimal 3.00&#10;- Menguasai dasar pemrograman web">{{ old('criteria', $l?->criteria) }}</textarea>
                 </div>
-
-                <div class="p-field">
-                    <label for="expired_at">Pengumuman tampil sampai <span class="p-optional">(opsional)</span></label>
-                    <input type="datetime-local" id="expired_at" name="expired_at" class="p-input"
-                           value="{{ old('expired_at', $l?->expired_at ?? null ? substr(str_replace(' ', 'T', $l->expired_at), 0, 16) : '') }}">
-                </div>
-
-                @include('partials.form-lampiran', ['lampiran' => $lampiran])
 
                 <div class="p-field">
                     <input type="hidden" name="terbit" value="0">

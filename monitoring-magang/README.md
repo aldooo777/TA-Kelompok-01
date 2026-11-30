@@ -12,11 +12,11 @@ Buka http://127.0.0.1:8000. Halaman awal adalah beranda publik PDLK; tombol **Lo
 
 ## Database
 
-Memakai **MySQL (XAMPP)** dengan satu database `monitoring_pdlk` berisi **27 tabel**. Semua tabel dibuat dari satu query:
+Memakai **MySQL (XAMPP)** dengan satu database `monitoring_pdlk` berisi **26 tabel**. Semua tabel dibuat dari satu query:
 
 | File | Isi |
 |---|---|
-| `database/sql/skema_pdlk.sql` | Query pembuat 27 tabel + data referensi (peran, prodi, 7 bentuk PDLK). **Menghapus dan membuat ulang semua tabel beserta isinya.** |
+| `database/sql/skema_pdlk.sql` | Query pembuat 26 tabel + data referensi (peran, prodi, 7 bentuk PDLK). **Menghapus dan membuat ulang semua tabel beserta isinya.** |
 | `database/sql/cek_data_pdlk.sql` | Query SELECT untuk memeriksa isi data |
 
 Cara pakai: XAMPP → Start MySQL → phpMyAdmin → buat database `monitoring_pdlk` (utf8mb4_unicode_ci)

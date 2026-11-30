@@ -54,10 +54,9 @@ class ParticipantService
         }
 
         $d = Sql::one(
-            'SELECT ap.*, v.period_id, v.activity_type_id, v.partner_id, v.position AS v_position, a.title
+            'SELECT ap.*, v.period_id, v.activity_type_id, v.partner_id, v.position AS v_position, v.title
              FROM applications ap
-             JOIN vacancy_details v ON v.id = ap.vacancy_id
-             JOIN announcements a ON a.id = v.announcement_id
+             JOIN vacancies v ON v.id = ap.vacancy_id
              WHERE ap.id = ?',
             [$applicationId]
         );

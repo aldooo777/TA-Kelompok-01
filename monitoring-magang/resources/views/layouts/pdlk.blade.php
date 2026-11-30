@@ -19,11 +19,6 @@
         . (count($nameParts) > 1 ? substr($nameParts[count($nameParts) - 1], 0, 1) : '')
     );
 
-    $notifikasi = $pdlkUser
-        ? \App\Support\Sql::all('SELECT * FROM notifications WHERE user_id = ? AND is_active = true ORDER BY created_at DESC LIMIT 5', [$pdlkUser->id])
-        : collect();
-    $belumDibaca = $notifikasi->whereNull('read_at')->count();
-
     // Cakupan prodi untuk koordinator / kaprodi
     $cakupan = in_array($peranAktif, ['pdlk_coordinator', 'program_head'], true) ? \App\Support\Peran::cakupanProdi() : null;
     $labelCakupan = $cakupan
@@ -168,9 +163,6 @@
         .pd-icon-btn > summary:hover { background: var(--pd-bg); }
         .pd-dot { position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--pd-danger); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
         .pd-icon-btn .pd-menu { left: auto; right: 0; width: 300px; }
-        .pd-notif { padding: 8px 10px; border-radius: 7px; }
-        .pd-notif b { display: block; font-size: 13px; }
-        .pd-notif span { display: block; font-size: 12px; color: var(--pd-muted); }
 
         .pd-user > summary { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; border-radius: 999px; cursor: pointer; list-style: none; border: 1px solid var(--pd-border); }
         .pd-user > summary::-webkit-details-marker { display: none; }
@@ -239,23 +231,6 @@
             </nav>
 
             <div class="pd-tools">
-                <details class="pd-drop pd-icon-btn">
-                    <summary aria-label="Notifikasi">
-                        <i class="bi bi-bell" style="font-size:18px"></i>
-                        @if ($belumDibaca > 0)<span class="pd-dot">{{ $belumDibaca }}</span>@endif
-                    </summary>
-                    <div class="pd-menu">
-                        <div class="pd-menu-label">Notifikasi</div>
-                        @forelse ($notifikasi as $n)
-                            <a href="{{ $n->url ?: '#' }}" class="pd-notif" style="display:block">
-                                <b>{{ $n->title }}</b>
-                                @if ($n->message)<span>{{ \Illuminate\Support\Str::limit($n->message, 90) }}</span>@endif
-                            </a>
-                        @empty
-                            <div class="pd-notif"><span>Belum ada notifikasi.</span></div>
-                        @endforelse
-                    </div>
-                </details>
 
                 <details class="pd-drop pd-user">
                     <summary>

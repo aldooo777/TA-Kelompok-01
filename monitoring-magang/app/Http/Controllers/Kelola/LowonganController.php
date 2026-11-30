@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Kelola;
 
 use App\Http\Controllers\Controller;
 use App\Support\Label;
-use App\Support\Lampiran;
 use App\Support\Query;
 use App\Support\Sql;
 use Illuminate\Http\Request;
@@ -14,7 +13,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Lowongan PDLK oleh Staf UPT, query SQL langsung:
- * announcements (type = 'vacancy') + vacancy_details + vacancy_additional_fields.
+ * vacancies + vacancy_additional_fields.
  */
 class LowonganController extends Controller
 {
@@ -39,17 +38,14 @@ class LowonganController extends Controller
 
     public function store(Request $request)
     {
-        [$pengumuman, $detail] = $this->validasi($request);
+        $data = $this->validasi($request);
 
-        Sql::transaction(function () use ($request, $pengumuman, $detail) {
-            $aId = Sql::insert('announcements', $pengumuman + [
-                'type' => 'vacancy',
-                'slug' => Query::slugUnik($pengumuman['title']),
-                'published_at' => $pengumuman['status'] === 'published' ? now() : null,
+        Sql::transaction(function () use ($request, $data) {
+            $vId = Sql::insert('vacancies', $data + [
+                'slug' => Query::slugUnik($data['title'], 'vacancies'),
+                'published_at' => $data['status'] === 'published' ? now() : null,
             ]);
-            $vId = Sql::insert('vacancy_details', $detail + ['announcement_id' => $aId]);
             $this->simpanFieldTambahan($vId, $request->input('field_tambahan', []));
-            Lampiran::simpan($request, $aId);
         });
 
         return redirect()->route('kelola.lowongan.index')->with('success', 'Lowongan berhasil disimpan.');
@@ -63,17 +59,15 @@ class LowonganController extends Controller
     public function update(Request $request, int $id)
     {
         $lowongan = $this->cari($id);
-        [$pengumuman, $detail] = $this->validasi($request, $lowongan);
+        $data = $this->validasi($request, $lowongan);
 
-        if ($pengumuman['status'] === 'published' && !$lowongan->published_at) {
-            $pengumuman['published_at'] = now();
+        if ($data['status'] === 'published' && !$lowongan->published_at) {
+            $data['published_at'] = now();
         }
 
-        Sql::transaction(function () use ($request, $pengumuman, $detail, $lowongan) {
-            Sql::update('announcements', $lowongan->announcement_id, $pengumuman);
-            Sql::update('vacancy_details', $lowongan->id, $detail);
+        Sql::transaction(function () use ($request, $data, $lowongan) {
+            Sql::update('vacancies', $lowongan->id, $data);
             $this->simpanFieldTambahan($lowongan->id, $request->input('field_tambahan', []));
-            Lampiran::simpan($request, $lowongan->announcement_id);
         });
 
         return redirect()->route('kelola.lowongan.index')->with('success', 'Lowongan berhasil diperbarui.');
@@ -84,10 +78,7 @@ class LowonganController extends Controller
     {
         $lowongan = $this->cari($id);
 
-        Sql::transaction(function () use ($lowongan) {
-            Sql::update('vacancy_details', $lowongan->id, ['is_active' => false, 'is_closed' => true]);
-            Sql::update('announcements', $lowongan->announcement_id, ['status' => 'archived', 'is_active' => false]);
-        });
+        Sql::update('vacancies', $lowongan->id, ['status' => 'archived', 'is_active' => false, 'is_closed' => true]);
 
         return back()->with('success', 'Lowongan diarsipkan dan tidak tampil lagi di halaman publik.');
     }
@@ -104,19 +95,17 @@ class LowonganController extends Controller
             'fields' => $lowongan
                 ? Sql::all('SELECT label, field_type FROM vacancy_additional_fields WHERE vacancy_id = ? AND is_active = true ORDER BY display_order', [$lowongan->id])
                 : collect(),
-            'lampiran' => $lowongan ? Lampiran::daftar($lowongan->announcement_id) : collect(),
             'jenisKegiatan' => Query::opsi('activity_types', 'name', 'display_order, name'),
             'periodeList' => Query::opsi('periods', 'name', 'start_date DESC'),
             'mitraList' => Sql::all('SELECT name FROM partners WHERE is_active = true ORDER BY name')->pluck('name'),
         ];
     }
 
-    /** @return array{0: array, 1: array} kolom announcements dan vacancy_details */
+    /** @return array kolom tabel vacancies */
     private function validasi(Request $request, ?object $lowongan = null): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'summary' => ['nullable', 'string', 'max:255'],
             'content' => ['required', 'string', 'max:10000'],
             'nama_mitra' => ['required', 'string', 'max:200'],
             'activity_type_id' => ['required', 'exists:activity_types,id'],
@@ -129,39 +118,22 @@ class LowonganController extends Controller
             'external_url' => ['nullable', 'required_if:registration_type,external', 'url', 'max:255'],
             'registration_start_date' => ['nullable', 'date'],
             'registration_deadline' => ['nullable', 'date', 'after_or_equal:registration_start_date'],
-            'expired_at' => ['nullable', 'date'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'field_tambahan' => ['nullable', 'array', 'max:10'],
             'field_tambahan.*.label' => ['nullable', 'string', 'max:150'],
             'field_tambahan.*.field_type' => ['nullable', Rule::in(array_keys(Label::FIELD_TYPE))],
-        ] + Lampiran::RULES, [
+        ], [
             'registration_deadline.after_or_equal' => 'Batas pendaftaran tidak boleh sebelum tanggal buka.',
             'nama_mitra.required' => 'Nama mitra wajib diisi.',
             'external_url.required_if' => 'Tautan pendaftaran mitra wajib diisi untuk pendaftaran eksternal.',
         ]);
 
-        $pengumuman = [
-            'title' => $data['title'],
-            'summary' => $data['summary'] ?? null,
-            'content' => $data['content'],
-            'expired_at' => $data['expired_at'] ?? null,
-            'status' => $request->boolean('terbit') ? 'published' : 'draft',
-        ];
-
-        $cover = $lowongan?->cover_image;
-        if ($request->hasFile('cover')) {
-            if ($cover) {
-                Storage::disk('public')->delete($cover);
-            }
-            $pengumuman['cover_image'] = $request->file('cover')->store('lowongan', 'public');
-        } elseif ($request->boolean('hapus_cover') && $cover) {
-            Storage::disk('public')->delete($cover);
-            $pengumuman['cover_image'] = null;
-        }
-
         $eksternal = $data['registration_type'] === 'external';
 
-        $detail = [
+        $hasil = [
+            'title' => $data['title'],
+            'description' => $data['content'],
+            'status' => $request->boolean('terbit') ? 'published' : 'draft',
             'partner_id' => Query::mitraDariNama($data['nama_mitra']),
             'activity_type_id' => $data['activity_type_id'],
             'period_id' => $data['period_id'] ?? null,
@@ -176,7 +148,18 @@ class LowonganController extends Controller
             'is_closed' => $request->boolean('is_closed'),
         ];
 
-        return [$pengumuman, $detail];
+        $poster = $lowongan?->poster_image;
+        if ($request->hasFile('cover')) {
+            if ($poster) {
+                Storage::disk('public')->delete($poster);
+            }
+            $hasil['poster_image'] = $request->file('cover')->store('lowongan', 'public');
+        } elseif ($request->boolean('hapus_cover') && $poster) {
+            Storage::disk('public')->delete($poster);
+            $hasil['poster_image'] = null;
+        }
+
+        return $hasil;
     }
 
     /** Ganti daftar isian tambahan (selalu tidak wajib). Jawaban lama tetap aman (disimpan label => jawaban). */

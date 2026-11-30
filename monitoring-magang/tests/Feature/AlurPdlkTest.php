@@ -66,17 +66,14 @@ class AlurPdlkTest extends TestCase
         return $userId;
     }
 
-    /** Membuat lowongan (announcements + vacancy_details). Mengembalikan [vacancy_id, slug]. */
+    /** Membuat lowongan (tabel vacancies). Mengembalikan [vacancy_id, slug]. */
     private function lowongan(array $detail = [], array $pengumuman = []): array
     {
         $judul = $pengumuman['title'] ?? 'Magang Backend';
         $slug = \Illuminate\Support\Str::slug($judul) . '-' . uniqid();
-        $aId = Sql::insert('announcements', $pengumuman + [
-            'type' => 'vacancy', 'title' => $judul, 'slug' => $slug,
-            'content' => 'Deskripsi kegiatan', 'status' => 'published', 'published_at' => now()->subMinute(),
-        ]);
-        $vId = Sql::insert('vacancy_details', $detail + [
-            'announcement_id' => $aId,
+        $vId = Sql::insert('vacancies', $detail + $pengumuman + [
+            'title' => $judul, 'slug' => $slug,
+            'description' => 'Deskripsi kegiatan', 'status' => 'published', 'published_at' => now()->subMinute(),
             'partner_id' => \App\Support\Query::mitraDariNama('PT Mitra Uji'),
             'activity_type_id' => $this->id("SELECT id FROM activity_types WHERE slug = 'magang'"),
             'criteria' => 'IPK minimal 3.00',
@@ -97,20 +94,19 @@ class AlurPdlkTest extends TestCase
 
     public function test_skema_dan_data_referensi_sesuai_query(): void
     {
-        $this->assertSame(27, $this->id(
+        $this->assertSame(26, $this->id(
             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN (
               'roles','study_programs','users','user_roles','periods','activity_types','partners','organization_positions',
-              'contacts','galleries','gallery_items','announcements','vacancy_details','vacancy_additional_fields',
-              'announcement_attachments','announcement_result_items','applications','pdlk_participants',
-              'participant_status_histories','monev_questionnaires','monev_questions','monev_schedules','monev_responses','monev_answers',
-              'activity_submissions','submission_histories','notifications')"
+              'contacts','galleries','gallery_items','guidelines','news','news_attachments','vacancies','vacancy_additional_fields',
+              'applications','selection_results','selection_result_items','pdlk_participants',
+              'participant_status_histories','monev_questionnaires','monev_questions','monev_schedules','monev_responses','monev_answers')"
         ));
-        $this->assertSame(27, $this->id(
+        $this->assertSame(26, $this->id(
             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
         ));
-        $this->assertSame(1, $this->id(
-            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
-             AND table_name = 'pdlk_participants' AND column_name = 'mentor_contact'"
+        $this->assertSame(0, $this->id(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
+             AND table_name IN ('announcements','vacancy_details','announcement_attachments','announcement_result_items','notifications')"
         ));
         $this->assertEqualsCanonicalizing(
             ['student', 'upt_staff', 'pdlk_coordinator', 'program_head'],
@@ -123,8 +119,8 @@ class AlurPdlkTest extends TestCase
     {
         [, $slug] = $this->lowongan();
         usleep(1200000); // jeda > 1 detik: berita tetap tampil walau dibuat setelah transaksi dimulai
-        Sql::insert('announcements', ['type' => 'news', 'title' => 'Pembekalan Magang', 'slug' => 'pembekalan', 'content' => 'Isi berita', 'status' => 'published', 'published_at' => now()]);
-        Sql::insert('announcements', ['type' => 'news', 'title' => 'Masih Draf', 'slug' => 'draf', 'content' => 'x', 'status' => 'draft']);
+        Sql::insert('news', ['title' => 'Pembekalan Magang', 'slug' => 'pembekalan', 'content' => 'Isi berita', 'status' => 'published', 'published_at' => now()]);
+        Sql::insert('news', ['title' => 'Masih Draf', 'slug' => 'draf', 'content' => 'x', 'status' => 'draft']);
         Sql::insert('organization_positions', ['position_name' => 'Kepala UPT', 'officer_name' => 'Ibu Kepala']);
         Sql::insert('contacts', ['name' => 'Email UPT', 'contact_type' => 'email', 'contact_value' => 'upt@del.ac.id']);
         $g = Sql::insert('galleries', ['title' => 'Pembekalan 2026', 'status' => 'published']);
@@ -189,13 +185,13 @@ class AlurPdlkTest extends TestCase
             'terbit' => 1,
         ])->assertRedirect('/kelola/postingan');
 
-        $b = Sql::one("SELECT * FROM announcements WHERE type = 'news'");
+        $b = Sql::one('SELECT * FROM news');
         Storage::disk('public')->assertExists($b->cover_image);
         $this->assertSame('published', $b->status);
         $this->assertNotNull($b->published_at);
         $this->assertSame($staf, (int) $b->created_by);
         $this->assertSame($staf, (int) $b->updated_by);
-        $this->assertSame(1, $this->id('SELECT COUNT(*) FROM announcement_attachments WHERE announcement_id = ?', [$b->id]));
+        $this->assertSame(1, $this->id('SELECT COUNT(*) FROM news_attachments WHERE news_id = ?', [$b->id]));
 
         $this->post('/kelola/lowongan', [
             'title' => 'Magang Data',
@@ -208,7 +204,7 @@ class AlurPdlkTest extends TestCase
             'field_tambahan' => [['label' => 'Link GitHub', 'field_type' => 'url'], ['label' => '', 'field_type' => 'text']],
         ])->assertRedirect('/kelola/lowongan');
 
-        $v = Sql::one(\App\Support\Query::LOWONGAN . " WHERE a.title = 'Magang Data'");
+        $v = Sql::one(\App\Support\Query::LOWONGAN . " WHERE v.title = 'Magang Data'");
         $this->assertSame('PT Baru Sekali', $v->partner_name);
         $this->assertSame($staf, $this->id('SELECT created_by FROM partners WHERE id = ?', [$v->partner_id]));
         $f = Sql::all('SELECT * FROM vacancy_additional_fields WHERE vacancy_id = ?', [$v->id]);
@@ -553,7 +549,6 @@ class AlurPdlkTest extends TestCase
     public function test_pengumuman_hasil_dari_pendaftar_lulus(): void
     {
         [$vId, $slug] = $this->lowongan();
-        $aId = $this->id('SELECT announcement_id FROM vacancy_details WHERE id = ?', [$vId]);
         Sql::insert('applications', [
             'vacancy_id' => $vId, 'nim' => '11324555', 'name' => 'Lulus Uji', 'study_program_id' => $this->prodi('D3TI'),
             'semester' => 5, 'gpa' => 3.5, 'phone' => '0812', 'email' => 'a@b', 'document_path' => 'x.pdf',
@@ -561,14 +556,15 @@ class AlurPdlkTest extends TestCase
         ]);
 
         $this->sebagai('Pegawai', ['upt_staff' => null]);
-        $this->get("/kelola/hasil/create?lowongan=$aId")->assertOk()->assertSee('Lulus Uji');
+        $this->get("/kelola/hasil/create?lowongan=$vId")->assertOk()->assertSee('Lulus Uji');
         $this->post('/kelola/hasil', [
-            'title' => 'Hasil Seleksi Magang Backend', 'source_announcement_id' => $aId, 'terbit' => 1,
+            'title' => 'Hasil Seleksi Magang Backend', 'vacancy_id' => $vId, 'terbit' => 1,
             'items' => [['nim' => '11324555', 'student_name' => 'Lulus Uji', 'study_program_id' => $this->prodi('D3TI')], ['nim' => '', 'student_name' => '']],
         ])->assertRedirect();
 
-        $h = Sql::one("SELECT * FROM announcements WHERE type = 'result'");
-        $this->assertSame(1, $this->id('SELECT COUNT(*) FROM announcement_result_items WHERE announcement_id = ?', [$h->id]));
+        $h = Sql::one('SELECT * FROM selection_results');
+        $this->assertSame($vId, (int) $h->vacancy_id);
+        $this->assertSame(1, $this->id('SELECT COUNT(*) FROM selection_result_items WHERE selection_result_id = ?', [$h->id]));
 
         $this->get('/pengumuman-hasil')->assertOk()->assertSee('Hasil Seleksi Magang Backend');
         $this->get("/pengumuman-hasil/{$h->slug}")->assertOk()->assertSee('Lulus Uji')->assertSee('11324555');
@@ -683,5 +679,42 @@ class AlurPdlkTest extends TestCase
         // Nilai batas yang sah diterima
         $this->post("/lowongan/$slug/daftar", ['gpa' => '4.00', 'semester' => 14, 'dokumen' => $pdf()] + $sah)->assertRedirect('/dashboard');
         $this->assertSame(1, $this->id('SELECT COUNT(*) FROM applications'));
+    }
+
+    public function test_berita_lowongan_dan_hasil_seleksi_skema_v3(): void
+    {
+        Storage::fake('public');
+        [$vId, $slug] = $this->lowongan();
+        $this->sebagai('Pegawai', ['upt_staff' => null]);
+        $this->post('/kelola/postingan', ['title' => 'Berita Satu', 'content' => 'Isi satu', 'terbit' => 1,
+            'lampiran' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]])->assertRedirect();
+        $nId = $this->id('SELECT id FROM news');
+        $this->get("/kelola/postingan/$nId/edit")->assertOk()->assertSee('a.pdf');
+        $this->get('/kelola/postingan')->assertOk()->assertSee('Berita Satu');
+        $this->get("/kelola/lowongan/$vId/edit")->assertOk()->assertSee('Deskripsi kegiatan');
+        $this->put("/kelola/lowongan/$vId", ['title' => 'Magang Backend Ubah', 'content' => 'Desk baru', 'nama_mitra' => 'PT Mitra Uji',
+            'activity_type_id' => $this->id("SELECT id FROM activity_types WHERE slug = 'magang'"), 'criteria' => 'K', 'registration_type' => 'internal',
+            'terbit' => 1, 'cover' => UploadedFile::fake()->image('p.jpg')])->assertRedirect('/kelola/lowongan');
+        $this->assertSame('Desk baru', Sql::value('SELECT description FROM vacancies WHERE id = ?', [$vId]));
+        $this->assertNotNull(Sql::value('SELECT poster_image FROM vacancies WHERE id = ?', [$vId]));
+        $this->post('/kelola/hasil', ['title' => 'Hasil A', 'vacancy_id' => $vId, 'terbit' => 1,
+            'lampiran_pdf' => UploadedFile::fake()->create('nama.pdf', 10, 'application/pdf'),
+            'items' => [['student_name' => 'Manual', 'nim' => '1']]])->assertRedirect();
+        $r = Sql::one('SELECT * FROM selection_results');
+        $this->assertNotNull($r->attachment_path);
+        $this->post('/kelola/hasil', ['title' => 'Hasil B', 'vacancy_id' => $vId, 'terbit' => 1])->assertSessionHasErrors('vacancy_id');
+        $this->get("/kelola/hasil/{$r->id}/edit")->assertOk()->assertSee('Lihat lampiran saat ini');
+        $this->get('/kelola/hasil')->assertOk()->assertSee('Magang Backend Ubah');
+        $this->get('/berita')->assertOk()->assertSee('Berita Satu')->assertSee('Hasil A');
+        $this->get('/berita?kategori=hasil')->assertOk()->assertSee('Hasil A');
+        $berita = Sql::one('SELECT slug FROM news');
+        $this->get("/berita/{$berita->slug}")->assertOk()->assertSee('Isi satu')->assertSee('a.pdf');
+        $this->get("/pengumuman-hasil/{$r->slug}")->assertOk()->assertSee('Manual')->assertSee('Daftar nama (PDF)');
+        $this->get('/')->assertOk()->assertSee('Berita Satu');
+        $this->get('/dashboard')->assertOk();
+        $this->get('/kelola/pendaftaran')->assertOk();
+        $this->delete("/kelola/lowongan/$vId")->assertRedirect();
+        $this->assertSame('archived', Sql::value('SELECT status FROM vacancies WHERE id = ?', [$vId]));
+        $this->get("/lowongan/$slug")->assertNotFound();
     }
 }
