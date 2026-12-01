@@ -21,7 +21,7 @@ class MonevWajib
 
     public function handle(Request $request, Closure $next)
     {
-        if (sprint(3) && Peran::aktif() === 'student') {
+        if (sprint(2) && Peran::aktif() === 'student') {
             $peserta = PesertaSaya::untukNim($this->nimMahasiswa->sesiIni());
             $wajib = $peserta ? PesertaSaya::monevWajib($peserta) : null;
 

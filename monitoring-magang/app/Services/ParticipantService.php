@@ -32,7 +32,7 @@ class ParticipantService
         Sql::transaction(function () use ($app, $status, $notes) {
             Sql::update('applications', $app->id, [
                 'status' => $status,
-                'notes' => $notes ?? $app->notes,
+                'notes' => $status === 'failed' ? $notes : null, // alasan hanya untuk status Tidak Lulus
                 'processed_by' => Peran::userId(),
                 'processed_at' => now(),
             ]);

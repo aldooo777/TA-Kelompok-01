@@ -207,6 +207,12 @@
                                 <div style="min-width:0">
                                     <div class="p-list-title">{{ $item->vacancy_title }}</div>
                                     <div class="p-muted">{{ $item->partner_name }} · {{ tgl($item->created_at, 'd M Y') }}</div>
+                                    @if ($item->status === 'failed' && $item->notes)
+                                        <div class="p-muted">Alasan: {{ $item->notes }}</div>
+                                    @endif
+                                    @if ($item->status === 'failed' && $item->notes)
+                                        <div class="p-muted">Alasan: {{ $item->notes }}</div>
+                                    @endif
                                 </div>
                                 @if (sprint(2))
                                     <span class="p-badge p-badge-{{ $item->status }}">{{ Label::of(Label::APPLICATION_STATUS, $item->status) }}</span>

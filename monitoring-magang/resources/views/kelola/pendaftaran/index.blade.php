@@ -27,7 +27,9 @@
                     Pendaftar yang lulus otomatis masuk ke daftar mahasiswa aktif.
                 </p>
             </div>
-            <a href="{{ route('kelola.pendaftaran.ekspor', request()->query()) }}" class="p-btn p-btn-light">⬇ Unduh Spreadsheet</a>
+            @if (sprint(3)) {{-- PB-14: ekspor laporan --}}
+                <a href="{{ route('kelola.pendaftaran.ekspor', request()->query()) }}" class="p-btn p-btn-light">⬇ Unduh Spreadsheet</a>
+            @endif
         </div>
 
         <form method="GET" class="p-toolbar">
@@ -63,11 +65,13 @@
                 @csrf @method('PATCH')
                 <div class="p-toolbar" style="margin-bottom:10px">
                     <span class="p-muted">Untuk yang dicentang:</span>
-                    <select name="status" class="p-select" style="max-width:200px">
+                    <select name="status" class="p-select" style="max-width:200px" required data-status-alasan>
+                        <option value="" selected disabled>Pilih status</option>
                         @foreach (\App\Support\Label::APPLICATION_STATUS as $kode => $label)
-                            <option value="{{ $kode }}" @selected($kode === 'processing')>{{ $label }}</option>
+                            <option value="{{ $kode }}">{{ $label }}</option>
                         @endforeach
                     </select>
+                    <input name="notes" class="p-input" style="max-width:280px" maxlength="1000" placeholder="Alasan tidak lulus" data-alasan hidden disabled>
                     <button class="p-btn p-btn-light p-btn-sm">Terapkan ke yang dipilih</button>
                 </div>
             </form>
@@ -98,11 +102,14 @@
                                 <td style="min-width:210px">
                                     <form method="POST" action="{{ route('kelola.pendaftaran.status', $p->id) }}" style="display:flex;gap:6px;flex-wrap:wrap">
                                         @csrf @method('PATCH')
-                                        <select name="status" class="p-select" style="min-height:32px;padding:4px 8px;max-width:130px">
+                                        <select name="status" class="p-select" style="min-height:32px;padding:4px 8px;max-width:130px" data-status-alasan>
                                             @foreach (\App\Support\Label::APPLICATION_STATUS as $kode => $label)
                                                 <option value="{{ $kode }}" @selected($p->status === $kode)>{{ $label }}</option>
                                             @endforeach
                                         </select>
+                                        <input name="notes" class="p-input" style="min-height:32px;padding:4px 8px" maxlength="1000"
+                                               value="{{ $p->notes }}" placeholder="Alasan tidak lulus" data-alasan
+                                               @if ($p->status !== 'failed') hidden disabled @endif>
                                         <button class="p-btn p-btn-light p-btn-sm">Simpan</button>
                                     </form>
                                     <span class="p-badge p-badge-{{ $p->status }}" style="margin-top:6px">{{ \App\Support\Label::of(\App\Support\Label::APPLICATION_STATUS, $p->status) }}</span>
@@ -120,6 +127,19 @@
 <script>
     document.getElementById('pilihSemua')?.addEventListener('change', function () {
         document.querySelectorAll('.pilih').forEach(cb => cb.checked = this.checked);
+    });
+
+    // Kolom alasan hanya muncul (dan wajib) bila status "Tidak Lulus" dipilih
+    document.querySelectorAll('[data-status-alasan]').forEach(function (pilihan) {
+        const alasan = pilihan.form.querySelector('[data-alasan]');
+        const atur = function () {
+            const tidakLulus = pilihan.value === 'failed';
+            alasan.hidden = !tidakLulus;
+            alasan.disabled = !tidakLulus;
+            alasan.required = tidakLulus;
+        };
+        pilihan.addEventListener('change', atur);
+        atur();
     });
 </script>
 @endsection

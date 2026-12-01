@@ -38,55 +38,58 @@
     if ($peranAktif === 'student') {
         $menu[] = ['Lowongan PDLK', 'bi-briefcase', route('portal.lowongan.index'), request()->routeIs('portal.lowongan.*', 'mahasiswa.pendaftaran.*'), array_filter([
             ['Cari Lowongan', route('portal.lowongan.index')],
-            sprint(2) ? ['Progres Pendaftaran', route('mahasiswa.pendaftaran.index')] : null,
+            ['Status Pendaftaran', route('mahasiswa.pendaftaran.index')],
         ])];
+        // Sprint 2: tahap & mode pelaksanaan (PB-09) dan isi monev (PB-11)
         if (sprint(2)) {
             $menu[] = ['Kegiatan Saya', 'bi-person-workspace', route('mahasiswa.progres.edit'), request()->routeIs('mahasiswa.progres.*'), []];
-        }
-        if (sprint(3)) {
             $menu[] = ['Monev', 'bi-clipboard-check', route('monitoring.index'), request()->routeIs('monitoring.*'), []];
         }
     } elseif ($peranAktif === 'upt_staff') {
         $menu[] = ['Data Master', 'bi-database', '#', request()->routeIs('kelola.master.*') && ! in_array(request()->route('master'), ['struktur-organisasi', 'kontak'], true),
             $masterMenu->map(fn ($def, $kunci) => [$def['title'], route('kelola.master.index', $kunci)])->values()->all()];
         $menu[] = ['Pengguna', 'bi-people', route('kelola.pengguna.index'), request()->routeIs('kelola.pengguna.*'), []];
-        $menu[] = ['Konten', 'bi-newspaper', '#', request()->routeIs('kelola.postingan.*', 'kelola.hasil.*', 'kelola.galeri.*')
-            || (request()->routeIs('kelola.master.*') && in_array(request()->route('master'), ['struktur-organisasi', 'kontak'], true)), array_values(array_filter([
-            ['Berita', route('kelola.postingan.index')],
-            sprint(2) ? ['Pengumuman Hasil', route('kelola.hasil.index')] : null,
-            ['Galeri Kegiatan', route('kelola.galeri.index')],
-            ['Struktur Organisasi', route('kelola.master.index', 'struktur-organisasi')],
-            ['Kontak', route('kelola.master.index', 'kontak')],
-        ]))];
-        $menu[] = ['Lowongan', 'bi-briefcase', '#', request()->routeIs('kelola.lowongan.*', 'kelola.pendaftaran.*'), array_values(array_filter([
+        $menu[] = ['Lowongan', 'bi-briefcase', '#', request()->routeIs('kelola.lowongan.*', 'kelola.pendaftaran.*'), [
             ['Kelola Lowongan', route('kelola.lowongan.index')],
-            sprint(2) ? ['Kelola Pelamar', route('kelola.pendaftaran.index')] : null,
-        ]))];
+            ['Kelola Pelamar', route('kelola.pendaftaran.index')],
+        ]];
+        // Sprint 2: peserta (PB-08, PB-09) dan monev (PB-10)
         if (sprint(2)) {
             $menu[] = ['Peserta', 'bi-mortarboard', route('peserta.index'), request()->routeIs('peserta.*'), []];
-        }
-        if (sprint(3)) {
             $menu[] = ['Monev', 'bi-clipboard-check', '#', request()->routeIs('kelola.kuesioner.*', 'kelola.jadwal-monev.*', 'rekap-monev.*'), [
                 ['Kuesioner', route('kelola.kuesioner.index')],
                 ['Jadwal Monev', route('kelola.jadwal-monev.index')],
-                ['Rekap Hasil Monev', route('rekap-monev.index')],
+                ['Pemantauan Pengisian', route('rekap-monev.index')],
             ]];
         }
-        $menu[] = ['Laporan', 'bi-bar-chart', '#', request()->routeIs('rekapitulasi'), array_values(array_filter([
-            ['Rekapitulasi Peserta', route('rekapitulasi')],
-            sprint(2) ? ['Ekspor Data Pendaftar', route('kelola.pendaftaran.ekspor')] : null,
-        ]))];
+        // Sprint 3: konten informasi (PB-13, PB-15, PB-17) serta rekapitulasi dan ekspor (PB-14)
+        if (sprint(3)) {
+            $menu[] = ['Konten', 'bi-newspaper', '#', request()->routeIs('kelola.postingan.*', 'kelola.hasil.*', 'kelola.galeri.*')
+                || (request()->routeIs('kelola.master.*') && in_array(request()->route('master'), ['struktur-organisasi', 'kontak'], true)), [
+                ['Berita', route('kelola.postingan.index')],
+                ['Pengumuman Hasil', route('kelola.hasil.index')],
+                ['Galeri Kegiatan', route('kelola.galeri.index')],
+                ['Struktur Organisasi', route('kelola.master.index', 'struktur-organisasi')],
+                ['Kontak', route('kelola.master.index', 'kontak')],
+            ]];
+            $menu[] = ['Laporan', 'bi-bar-chart', '#', request()->routeIs('rekapitulasi'), [
+                ['Rekapitulasi Peserta', route('rekapitulasi')],
+                ['Ekspor Data Pendaftar', route('kelola.pendaftaran.ekspor')],
+            ]];
+        }
     } elseif (in_array($peranAktif, ['pdlk_coordinator', 'program_head'], true)) {
+        // Sprint 2: pemantauan peserta (PB-12) dan monev prodi (PB-10)
         if (sprint(2)) {
             $menu[] = ['Mahasiswa PDLK', 'bi-mortarboard', route('peserta.index'), request()->routeIs('peserta.*'), array_values(array_filter([
                 ['Daftar Mahasiswa Prodi', route('peserta.index')],
                 $peranAktif === 'pdlk_coordinator' ? ['Tambah Peserta', route('peserta.create')] : null,
             ]))];
+            $menu[] = ['Monev Prodi', 'bi-clipboard-data', route('rekap-monev.index'), request()->routeIs('rekap-monev.*'), []];
         }
+        // Sprint 3: rekapitulasi (PB-14)
         if (sprint(3)) {
-            $menu[] = ['Rekap Monev', 'bi-clipboard-data', route('rekap-monev.index'), request()->routeIs('rekap-monev.*'), []];
+            $menu[] = ['Rekapitulasi', 'bi-bar-chart', route('rekapitulasi'), request()->routeIs('rekapitulasi'), []];
         }
-        $menu[] = ['Rekapitulasi', 'bi-bar-chart', route('rekapitulasi'), request()->routeIs('rekapitulasi'), []];
     }
 @endphp
 <!DOCTYPE html>

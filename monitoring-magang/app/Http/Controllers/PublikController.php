@@ -39,7 +39,7 @@ class PublikController extends Controller
              ORDER BY a.published_at DESC LIMIT 5"
         );
 
-        $hasilItems = sprint(2)
+        $hasilItems = sprint(3)
             ? Sql::all(
                 "SELECT a.*, 'seleksi' AS kategori_tab
                  FROM " . Query::PENGUMUMAN . " a
@@ -185,7 +185,7 @@ class PublikController extends Controller
 
     public function berita(Request $request)
     {
-        $bolehHasil = sprint(2);
+        $bolehHasil = true; // halaman berita dan hasil seleksi sama-sama Sprint 3
         $kategori = $request->query('kategori', 'all');
         if (! $bolehHasil || ! in_array($kategori, ['all', 'berita', 'hasil'], true)) {
             $kategori = $bolehHasil ? 'all' : 'berita';
@@ -289,7 +289,7 @@ class PublikController extends Controller
 
     public function beritaDetail(string $slug)
     {
-        $bolehHasil = sprint(2);
+        $bolehHasil = true; // halaman berita dan hasil seleksi sama-sama Sprint 3
         $berita = Sql::oneOrFail('SELECT * FROM ' . Query::PENGUMUMAN . ' a WHERE ' . Query::BERITA_TERBIT . ' AND a.slug = ?', [$slug]);
         [$basePublish, $allowedTypes, $jumlahKategori, $terbaru] = self::dataSidebarPengumuman($bolehHasil);
 
@@ -315,7 +315,7 @@ class PublikController extends Controller
 
     public function hasilDetail(string $slug)
     {
-        $bolehHasil = sprint(2);
+        $bolehHasil = true; // halaman berita dan hasil seleksi sama-sama Sprint 3
         $hasil = Sql::oneOrFail(
             "SELECT a.*, NULL AS summary, NULL AS cover_image, v.title AS lowongan_title, v.slug AS lowongan_slug,
                     v.location AS lowongan_location, p.name AS partner_name

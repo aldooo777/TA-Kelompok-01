@@ -242,7 +242,7 @@ class DashboardController extends Controller
             )
             : collect();
 
-        $belumMonevProdi = (! $staf && sprint(3))
+        $belumMonevProdi = (! $staf && sprint(2))
             ? Sql::all(
                 "SELECT pp.id, pp.nim, pp.name, p.name AS partner_name, ms.deadline_at, mq.type
                  FROM pdlk_participants pp

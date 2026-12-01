@@ -134,12 +134,12 @@ class PendaftaranController extends Controller
             ->with('success', 'Pendaftaran berhasil dikirim. Status awal: Terdaftar.');
     }
 
-    /** Halaman progres pendaftaran (PB-05) baru ada mulai Sprint 2; sebelumnya kembali ke dashboard. */
+    /** Setelah mendaftar, mahasiswa diarahkan ke halaman status pendaftaran (PB-07, Sprint 1). */
     private function halamanSetelahDaftar(): string
     {
-        return sprint(2) ? route('mahasiswa.pendaftaran.index') : route('dashboard');
+        return route('mahasiswa.pendaftaran.index');
     }
-
+    
     public function dokumen(int $id)
     {
         $user = Peran::user();

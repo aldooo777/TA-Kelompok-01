@@ -42,7 +42,7 @@
                                         @case('passed') Selamat! Anda tercatat sebagai mahasiswa aktif PDLK. @break
                                         @case('failed') Belum lolos. Silakan coba lowongan lain. @break
                                     @endswitch
-                                    @if ($p->notes)<span class="p-muted">Catatan UPT: {{ $p->notes }}</span>@endif
+                                    @if ($p->notes)<span class="p-muted">{{ $p->status === 'failed' ? 'Alasan' : 'Catatan UPT' }}: {{ $p->notes }}</span>@endif
                                 </td>
                                 <td><a href="{{ route('mahasiswa.pendaftaran.dokumen', $p->id) }}">Unduh</a></td>
                             </tr>

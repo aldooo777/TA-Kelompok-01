@@ -40,8 +40,8 @@ class PendaftaranController extends Controller
     {
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(Label::APPLICATION_STATUS))],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
+            'notes' => ['nullable', 'required_if:status,failed', 'string', 'max:1000'],
+        ], ['notes.required_if' => 'Alasan wajib diisi bila pendaftar dinyatakan Tidak Lulus.']);
 
         $hasil = $service->changeApplicationStatus($id, $data['status'], $data['notes'] ?? null);
 
@@ -55,13 +55,17 @@ class PendaftaranController extends Controller
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer', 'exists:applications,id'],
             'status' => ['required', Rule::in(array_keys(Label::APPLICATION_STATUS))],
-        ], ['ids.required' => 'Pilih minimal satu pendaftar.']);
+            'notes' => ['nullable', 'required_if:status,failed', 'string', 'max:1000'],
+        ], [
+            'ids.required' => 'Pilih minimal satu pendaftar.',
+            'notes.required_if' => 'Alasan wajib diisi bila pendaftar dinyatakan Tidak Lulus.',
+        ]);
 
         $berhasil = 0;
         $gagal = [];
 
         foreach ($data['ids'] as $id) {
-            $hasil = $service->changeApplicationStatus((int) $id, $data['status']);
+            $hasil = $service->changeApplicationStatus((int) $id, $data['status'], $data['notes'] ?? null);
             $hasil['ok'] ? $berhasil++ : $gagal[] = Sql::value('SELECT name FROM applications WHERE id = ?', [$id]);
         }
 

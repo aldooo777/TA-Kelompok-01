@@ -76,6 +76,7 @@ class MasterData
             'struktur-organisasi' => [
                 'table' => 'organization_positions',
                 'title' => 'Struktur Organisasi',
+                'sprint' => 3, // PB-17
                 'order' => 'display_order, position_name',
                 'fields' => [
                     'position_name' => ['label' => 'Jabatan', 'type' => 'text', 'required' => true, 'max' => 150],
@@ -89,6 +90,7 @@ class MasterData
             'kontak' => [
                 'table' => 'contacts',
                 'title' => 'Kontak',
+                'sprint' => 3, // PB-17
                 'order' => 'display_order, name',
                 'fields' => [
                     'name' => ['label' => 'Nama', 'type' => 'text', 'required' => true, 'max' => 100, 'help' => 'Contoh: Email UPT PP-ESTEM'],
@@ -118,8 +120,8 @@ class MasterData
 
     public static function get(string $key): array
     {
-        $def = self::all()[$key] ?? abort(404);
-
+        $def = self::all()[$key] ?? abort(404);        $def = self::all()[$key] ?? abort(404);
+        abort_unless(sprint($def['sprint'] ?? 1), 404); // halaman milik sprint yang belum aktif
         return $def + ['key' => $key];
     }
 
