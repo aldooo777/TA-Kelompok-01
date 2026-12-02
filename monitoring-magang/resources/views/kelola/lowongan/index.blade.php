@@ -44,8 +44,7 @@
                                 <td>
                                     @if ($item->registration_type === 'external')
                                         <span class="p-muted">—</span>
-                                    @elseif (!sprint(2))
-                                        <strong>{{ $item->jumlah_pendaftar }}</strong> pendaftar
+
                                     @else
                                         <a href="{{ route('kelola.pendaftaran.index', ['lowongan' => $item->id]) }}">
                                             <strong>{{ $item->jumlah_pendaftar }}</strong> pendaftar

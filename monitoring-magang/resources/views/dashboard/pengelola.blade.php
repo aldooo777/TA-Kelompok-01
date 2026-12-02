@@ -74,9 +74,9 @@
                 <span class="p-stat-icon {{ $jumlahLowonganMendesak > 0 ? 'is-orange' : '' }}"><i class="bi bi-alarm"></i></span>
                 <div><div class="p-stat-label">Tutup ≤ 7 hari</div><div class="p-stat-value">{{ $jumlahLowonganMendesak }}</div></div>
             </div>
-            <a href="{{ route('kelola.postingan.index') }}" class="p-stat">
-                <span class="p-stat-icon"><i class="bi bi-newspaper"></i></span>
-                <div><div class="p-stat-label">Berita terbit</div><div class="p-stat-value">{{ $jumlahBerita }}</div></div>
+            <a href="{{ route('kelola.pendaftaran.index') }}" class="p-stat">
+                <span class="p-stat-icon {{ $perluDiproses > 0 ? 'is-orange' : '' }}"><i class="bi bi-inbox"></i></span>
+                <div><div class="p-stat-label">Pelamar perlu diproses</div><div class="p-stat-value">{{ $perluDiproses }}</div></div>
             </a>
             <a href="{{ route('kelola.master.index', 'mitra') }}" class="p-stat">
                 <span class="p-stat-icon is-green"><i class="bi bi-buildings"></i></span>
@@ -84,12 +84,6 @@
             </a>
         @endif
         @if (sprint(2))
-            @if ($staf)
-                <a href="{{ route('kelola.pendaftaran.index') }}" class="p-stat">
-                    <span class="p-stat-icon {{ $perluDiproses > 0 ? 'is-orange' : '' }}"><i class="bi bi-inbox"></i></span>
-                    <div><div class="p-stat-label">Perlu diproses</div><div class="p-stat-value">{{ $perluDiproses }}</div></div>
-                </a>
-            @endif
             <a href="{{ route('peserta.index') }}" class="p-stat">
                 <span class="p-stat-icon is-green"><i class="bi bi-person-check"></i></span>
                 <div><div class="p-stat-label">Peserta berjalan</div><div class="p-stat-value">{{ $aktif }}</div></div>
@@ -140,17 +134,14 @@
                                             <div class="p-muted">{{ $low->partner_name }}</div>
                                         </div>
                                     </div>
-                                    @if (sprint(2))
-                                        <span class="p-badge">{{ $low->jumlah_pelamar }} pelamar</span>
-                                    @endif
+                                    <span class="p-badge">{{ $low->jumlah_pelamar }} pelamar</span>
                                 </li>
                             @endforeach
                         </ul>
                     @endif
                 </section>
 
-                {{-- Pelamar perlu diproses --}}
-                @if (sprint(2))
+                {{-- Pelamar perlu diproses (PB-07, Sprint 1) --}}
                     <section class="p-card">
                         <div class="p-card-header">
                             <h2 class="p-card-title"><i class="bi bi-inbox"></i>Pelamar Perlu Diproses</h2>
@@ -175,7 +166,6 @@
                             </div>
                         @endif
                     </section>
-                @endif
             @else
                 {{-- Daftar mahasiswa prodi --}}
                 @if (sprint(2))
@@ -209,17 +199,16 @@
                         <h2 class="p-card-title"><i class="bi bi-info-circle"></i>Pemantauan mahasiswa</h2>
                         <p class="p-card-subtitle">
                             Daftar mahasiswa PDLK program studi Anda akan tampil di sini setelah data peserta tersedia.
-                            Sementara itu, Anda dapat melihat rekapitulasi dan lowongan yang sedang dibuka.
+                            Sementara itu, Anda dapat melihat lowongan yang sedang dibuka.
                         </p>
                         <div class="p-space-md" style="display:flex;gap:8px;flex-wrap:wrap">
-                            <a href="{{ route('rekapitulasi') }}" class="p-btn p-btn-primary"><i class="bi bi-bar-chart"></i>Rekapitulasi</a>
-                            <a href="{{ route('portal.lowongan.index') }}" class="p-btn p-btn-light"><i class="bi bi-briefcase"></i>Lowongan PDLK</a>
+                            <a href="{{ route('portal.lowongan.index') }}" class="p-btn p-btn-primary"><i class="bi bi-briefcase"></i>Lowongan PDLK</a>
                         </div>
                     </section>
                 @endif
 
                 {{-- Belum mengisi monev --}}
-                @if (sprint(3))
+                @if (sprint(2))
                     <section class="p-card">
                         <div class="p-card-header">
                             <h2 class="p-card-title"><i class="bi bi-exclamation-circle"></i>Belum Mengisi Monev</h2>
@@ -275,8 +264,8 @@
                     <h2 class="p-card-title" style="margin-bottom:14px"><i class="bi bi-lightning"></i>Akses Cepat</h2>
                     <div class="p-quick">
                         <a href="{{ route('kelola.lowongan.create') }}"><i class="bi bi-plus-square"></i>Tambah lowongan</a>
-                        <a href="{{ route('kelola.postingan.create') }}"><i class="bi bi-newspaper"></i>Tulis berita</a>
-                        <a href="{{ route('kelola.galeri.create') }}"><i class="bi bi-images"></i>Album galeri</a>
+                        <a href="{{ route('kelola.pendaftaran.index') }}"><i class="bi bi-inbox"></i>Kelola pelamar</a>
+                        <a href="{{ route('kelola.master.index', 'mitra') }}"><i class="bi bi-buildings"></i>Data mitra</a>
                         <a href="{{ route('kelola.pengguna.index') }}"><i class="bi bi-people"></i>Pengguna &amp; Peran</a>
                     </div>
                 </section>
@@ -300,7 +289,7 @@
                 </section>
             @endif
 
-            @if (sprint(3) && $jadwalMonev->isNotEmpty())
+            @if (sprint(2) && $jadwalMonev->isNotEmpty())
                 <section class="p-card">
                     <h2 class="p-card-title" style="margin-bottom:14px"><i class="bi bi-calendar-check"></i>Jadwal Monev</h2>
                     <ul class="p-list">
@@ -328,7 +317,7 @@
                 </section>
             @endif
 
-            @if (! $staf && sprint(3) && $skorMonevBagian->isNotEmpty())
+            @if (! $staf && sprint(2) && $skorMonevBagian->isNotEmpty())
                 <section class="p-card">
                     <h2 class="p-card-title" style="margin-bottom:14px"><i class="bi bi-graph-up"></i>Rata-rata Skor Monev</h2>
                     <div class="d-bars">

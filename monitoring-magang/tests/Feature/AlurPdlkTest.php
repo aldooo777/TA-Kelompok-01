@@ -328,7 +328,7 @@ class AlurPdlkTest extends TestCase
         $this->assertSame($prodi, (int) $p->study_program_id);
         $this->assertSame(1, $this->id('SELECT COUNT(*) FROM participant_status_histories WHERE participant_id = ?', [$p->id]));
 
-        $this->patch("/kelola/pendaftaran/{$app->id}/status", ['status' => 'failed'])->assertSessionHas('warning');
+        $this->patch("/kelola/pendaftaran/{$app->id}/status", ['status' => 'failed', 'notes' => 'Uji batal'])->assertSessionHas('warning');
         $this->assertSame('passed', Sql::value('SELECT status FROM applications WHERE id = ?', [$app->id]));
 
         $csv = $this->get('/kelola/pendaftaran/ekspor')->assertOk()->streamedContent();
@@ -571,38 +571,43 @@ class AlurPdlkTest extends TestCase
         $this->get("/lowongan/$slug")->assertOk()->assertSee('Hasil seleksi telah diumumkan');
     }
 
-    public function test_mode_sprint_1_hanya_menampilkan_pb01_sampai_pb04(): void
+    public function test_mode_sprint_1_hanya_menampilkan_pb01_sampai_pb07(): void
     {
         config(['pdlk.sprint' => 1]);
         [$vId, $slug] = $this->lowongan();
         $prodi = $this->prodi('D3TI');
 
-        // Guest: halaman Sprint 1 terbuka, hasil seleksi (Sprint 2) tidak ada.
-        $this->get('/')->assertOk()->assertDontSee('Hasil Seleksi');
-        $this->get('/tentang-pdlk')->assertOk();
-        $this->get('/galeri')->assertOk();
-        $this->get('/pengumuman-hasil')->assertNotFound();
-
-        // Staf UPT: menu Sprint 1 ada, menu Sprint 2–3 tersembunyi dan halamannya 404.
-        $this->sebagai('Staf', ['upt_staff' => null]);
-        $this->get('/dashboard')->assertOk()->assertSee('Lowongan')->assertSee('Data Master')->assertSee('Pengguna &amp; Peran', false)
-            ->assertDontSee('Pendaftar Lowongan')->assertDontSee('Kuesioner')->assertDontSee('Rekap Monev')->assertDontSee('Mahasiswa Aktif');
-        $this->get('/kelola/lowongan')->assertOk();
-        $this->get('/kelola/master/mitra')->assertOk();
-        $this->get('/kelola/pengguna')->assertOk();
-        foreach (['/kelola/pendaftaran', '/kelola/hasil', '/kelola/kuesioner', '/kelola/jadwal-monev', '/peserta-pdlk', '/peserta-pdlk/tambah', '/rekap-monev'] as $url) {
+        // Guest: lowongan (PB-06) dan mitra terbuka; konten Sprint 3 (PB-13 s.d. PB-17) belum ada.
+        $this->get('/')->assertOk()->assertSee('Magang Backend')->assertDontSee('Hasil Seleksi');
+        $this->get('/lowongan')->assertOk();
+        $this->get("/lowongan/$slug")->assertOk();
+        $this->get('/mitra')->assertOk();
+        foreach (['/berita', '/pengumuman-hasil', '/galeri', '/tentang-pdlk', '/struktur-organisasi', '/jenis-pdlk', '/rekapitulasi-data'] as $url) {
             $this->get($url)->assertNotFound();
         }
 
-        // Koordinator prodi: belum ada menu pemantauan.
+        // Staf UPT: PB-04 s.d. PB-07 ada; menu Sprint 2 dan 3 tersembunyi dan halamannya 404.
+        $this->sebagai('Staf', ['upt_staff' => null]);
+        $this->get('/dashboard')->assertOk()->assertSee('Data Master')->assertSee('Kelola Pelamar')->assertSee('Pengguna &amp; Peran', false)
+            ->assertDontSee('Kuesioner')->assertDontSee('Galeri Kegiatan')->assertDontSee('Ekspor Data Pendaftar');
+        foreach (['/kelola/lowongan', '/kelola/master/mitra', '/kelola/master/periode', '/kelola/pengguna'] as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get('/kelola/pendaftaran')->assertOk()->assertDontSee('Unduh Spreadsheet');
+        foreach (['/kelola/kuesioner', '/kelola/jadwal-monev', '/peserta-pdlk', '/peserta-pdlk/tambah', '/rekap-monev',
+                  '/kelola/hasil', '/kelola/postingan', '/kelola/galeri', '/kelola/master/kontak', '/kelola/master/struktur-organisasi',
+                  '/kelola/pendaftaran/ekspor'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+
+        // Koordinator prodi: belum ada menu pemantauan (PB-12, Sprint 2).
         $this->sebagai('Dosen', ['pdlk_coordinator' => $prodi]);
         $this->get('/dashboard')->assertOk()->assertDontSee('Mahasiswa PDLK Prodi');
 
-        // Mahasiswa: mendaftar lalu kembali ke dashboard dengan pesan berhasil.
+        // Mahasiswa: mendaftar lalu melihat status pendaftarannya (PB-07).
         $this->cisPalsu('11324009', 'mhs9@students.del.ac.id', 'Mahasiswa Sprint');
         $this->sebagai('Mahasiswa', [], ['email' => 'mhs9@students.del.ac.id']);
-        $this->get('/dashboard')->assertOk()->assertDontSee('Progres Pelaksanaan')->assertDontSee('Monev Tengah');
-        $this->get('/pendaftaran-saya')->assertNotFound();
+        $this->get('/dashboard')->assertOk()->assertSee('Status Pendaftaran')->assertDontSee('Kegiatan Saya');
         $this->get('/progres')->assertNotFound();
         $this->get('/monitoring')->assertNotFound();
 
@@ -611,10 +616,25 @@ class AlurPdlkTest extends TestCase
             'phone' => '081234567899', 'email' => 'mhs9@students.del.ac.id',
             'dokumen' => UploadedFile::fake()->create('berkas.pdf', 300, 'application/pdf'),
             'persetujuan' => 1,
-        ])->assertRedirect('/dashboard');
+        ])->assertRedirect('/pendaftaran-saya');
 
         $this->assertSame('registered', Sql::value('SELECT status FROM applications WHERE nim = ?', ['11324009']));
-        $this->get('/dashboard')->assertOk()->assertSee('Terkirim')->assertSee('Magang Backend');
+        $this->get('/pendaftaran-saya')->assertOk()->assertSee('Magang Backend');
+        $this->get('/dashboard')->assertOk()->assertSee('Terdaftar')->assertSee('Magang Backend');
+    }
+
+    public function test_mode_sprint_2_membuka_peserta_dan_monev_tanpa_konten_sprint_3(): void
+    {
+        config(['pdlk.sprint' => 2]);
+        $this->sebagai('Staf', ['upt_staff' => null]);
+        $this->get('/dashboard')->assertOk()->assertSee('Kuesioner')->assertSee('Pemantauan Pengisian')->assertDontSee('Galeri Kegiatan');
+        foreach (['/peserta-pdlk', '/peserta-pdlk/tambah', '/kelola/kuesioner', '/kelola/jadwal-monev'] as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get('/rekap-monev')->assertOk()->assertDontSee('Unduh CSV');
+        foreach (['/kelola/hasil', '/kelola/postingan', '/kelola/galeri', '/kelola/pendaftaran/ekspor', '/berita', '/rekapitulasi-data'] as $url) {
+            $this->get($url)->assertNotFound();
+        }
     }
 
     public function test_halaman_pengguna_dengan_jabatan_cis_bertingkat(): void
@@ -677,7 +697,7 @@ class AlurPdlkTest extends TestCase
         $this->assertSame(0, $this->id('SELECT COUNT(*) FROM applications'));
 
         // Nilai batas yang sah diterima
-        $this->post("/lowongan/$slug/daftar", ['gpa' => '4.00', 'semester' => 14, 'dokumen' => $pdf()] + $sah)->assertRedirect('/dashboard');
+        $this->post("/lowongan/$slug/daftar", ['gpa' => '4.00', 'semester' => 14, 'dokumen' => $pdf()] + $sah)->assertRedirect('/pendaftaran-saya');
         $this->assertSame(1, $this->id('SELECT COUNT(*) FROM applications'));
     }
 
@@ -716,5 +736,34 @@ class AlurPdlkTest extends TestCase
         $this->delete("/kelola/lowongan/$vId")->assertRedirect();
         $this->assertSame('archived', Sql::value('SELECT status FROM vacancies WHERE id = ?', [$vId]));
         $this->get("/lowongan/$slug")->assertNotFound();
+    }
+
+    public function test_pendaftar_tidak_lulus_wajib_disertai_alasan(): void
+    {
+        [$vId] = $this->lowongan();
+        $this->sebagai('Mahasiswa', [], ['nim' => '11324021']);
+        $mhs = \App\Support\Peran::userId();
+        $apId = Sql::insert('applications', [
+            'vacancy_id' => $vId, 'user_id' => $mhs, 'nim' => '11324021', 'name' => 'Pendaftar Uji', 'study_program_id' => $this->prodi('D3TI'),
+            'semester' => 5, 'gpa' => 3.1, 'phone' => '0812', 'email' => 'p@b', 'document_path' => 'x.pdf', 'document_original_name' => 'x.pdf',
+        ]);
+
+        $this->sebagai('Pegawai', ['upt_staff' => null]);
+        $this->patch("/kelola/pendaftaran/$apId/status", ['status' => 'failed'])->assertSessionHasErrors('notes');
+        $this->patch('/kelola/pendaftaran/status-massal', ['ids' => [$apId], 'status' => 'failed'])->assertSessionHasErrors('notes');
+        $this->assertSame('registered', Sql::value('SELECT status FROM applications WHERE id = ?', [$apId]));
+
+        $this->patch("/kelola/pendaftaran/$apId/status", ['status' => 'failed', 'notes' => 'IPK belum memenuhi syarat mitra'])->assertSessionHasNoErrors();
+        $this->assertSame('failed', Sql::value('SELECT status FROM applications WHERE id = ?', [$apId]));
+
+        $this->sebagai('Mahasiswa', [], ['nim' => '11324021']);
+        $this->get('/pendaftaran-saya')->assertOk()->assertSee('Alasan: IPK belum memenuhi syarat mitra');
+        $this->get('/dashboard')->assertOk()->assertSee('IPK belum memenuhi syarat mitra');
+
+        // Bila status diubah lagi selain Tidak Lulus, alasan lama dihapus.
+        $this->sebagai('Pegawai', ['upt_staff' => null]);
+        $this->get('/kelola/pendaftaran')->assertOk()->assertSee('data-status-alasan', false)->assertSee('Pilih status');
+        $this->patch("/kelola/pendaftaran/$apId/status", ['status' => 'processing', 'notes' => 'abaikan'])->assertSessionHasNoErrors();
+        $this->assertNull(Sql::value('SELECT notes FROM applications WHERE id = ?', [$apId]));
     }
 }

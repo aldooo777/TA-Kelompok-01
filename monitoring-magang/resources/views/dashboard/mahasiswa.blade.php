@@ -10,7 +10,7 @@
     $totalDaftar = (int) ($statPendaftaran->total ?? 0);
     $totalDiproses = (int) ($statPendaftaran->diproses ?? 0);
     $totalLulus = (int) ($statPendaftaran->lulus ?? 0);
-    $monevTertunda = (sprint(3) && $monev->isNotEmpty())
+    $monevTertunda = (sprint(2) && $monev->isNotEmpty())
         ? $monev->filter(fn ($m) => $m->response_status !== 'submitted' && $m->open_at <= now()->toDateTimeString())->count()
         : 0;
 
@@ -65,17 +65,15 @@
             <span class="p-stat-icon"><i class="bi bi-send"></i></span>
             <div><div class="p-stat-label">Pendaftaran dikirim</div><div class="p-stat-value">{{ $totalDaftar }}</div></div>
         </div>
+        <div class="p-stat">
+            <span class="p-stat-icon is-orange"><i class="bi bi-hourglass-split"></i></span>
+            <div><div class="p-stat-label">Sedang diproses</div><div class="p-stat-value">{{ $totalDiproses }}</div></div>
+        </div>
+        <div class="p-stat">
+            <span class="p-stat-icon is-green"><i class="bi bi-patch-check"></i></span>
+            <div><div class="p-stat-label">Diterima</div><div class="p-stat-value">{{ $totalLulus }}</div></div>
+        </div>
         @if (sprint(2))
-            <div class="p-stat">
-                <span class="p-stat-icon is-orange"><i class="bi bi-hourglass-split"></i></span>
-                <div><div class="p-stat-label">Sedang diproses</div><div class="p-stat-value">{{ $totalDiproses }}</div></div>
-            </div>
-            <div class="p-stat">
-                <span class="p-stat-icon is-green"><i class="bi bi-patch-check"></i></span>
-                <div><div class="p-stat-label">Diterima</div><div class="p-stat-value">{{ $totalLulus }}</div></div>
-            </div>
-        @endif
-        @if (sprint(3))
             <div class="p-stat">
                 <span class="p-stat-icon {{ $monevTertunda > 0 ? 'is-red' : 'is-green' }}"><i class="bi bi-clipboard-check"></i></span>
                 <div><div class="p-stat-label">Monev belum diisi</div><div class="p-stat-value">{{ $monevTertunda }}</div></div>
@@ -131,14 +129,10 @@
                         <div class="p-alert p-alert-warning p-space-md"><strong>Keterangan:</strong> {{ $pesertaAktif->inactive_reason }}</div>
                     @endif
 
-                    @if ($pesertaAktif->status === 'active' && (sprint(2) || sprint(3)))
+                    @if ($pesertaAktif->status === 'active' && sprint(2))
                         <div class="p-space-lg" style="display:flex;gap:8px;flex-wrap:wrap">
-                            @if (sprint(2))
-                                <a href="{{ route('mahasiswa.progres.edit') }}" class="p-btn p-btn-primary"><i class="bi bi-pencil-square"></i>Perbarui progres</a>
-                            @endif
-                            @if (sprint(3))
-                                <a href="{{ route('monitoring.index') }}" class="p-btn p-btn-light"><i class="bi bi-clipboard-check"></i>Isi monev</a>
-                            @endif
+                            <a href="{{ route('mahasiswa.progres.edit') }}" class="p-btn p-btn-primary"><i class="bi bi-pencil-square"></i>Perbarui progres</a>
+                            <a href="{{ route('monitoring.index') }}" class="p-btn p-btn-light"><i class="bi bi-clipboard-check"></i>Isi monev</a>
                         </div>
                     @endif
                 @else
@@ -152,7 +146,7 @@
             </section>
 
             {{-- Monitoring & evaluasi (Sprint 3) --}}
-            @if (sprint(3) && $pesertaAktif)
+            @if (sprint(2) && $pesertaAktif)
                 <section class="p-card">
                     <div class="p-card-header">
                         <h2 class="p-card-title"><i class="bi bi-clipboard-check"></i>Monitoring &amp; Evaluasi</h2>
@@ -193,10 +187,8 @@
             {{-- Pendaftaran saya --}}
             <section class="p-card">
                 <div class="p-card-header">
-                    <h2 class="p-card-title"><i class="bi bi-send"></i>{{ sprint(2) ? 'Progres Pendaftaran' : 'Pendaftaran Saya' }}</h2>
-                    @if (sprint(2))
-                        <a href="{{ route('mahasiswa.pendaftaran.index') }}" class="p-card-link">Lihat semua →</a>
-                    @endif
+                    <h2 class="p-card-title"><i class="bi bi-send"></i>Status Pendaftaran</h2>
+                    <a href="{{ route('mahasiswa.pendaftaran.index') }}" class="p-card-link">Lihat semua →</a>
                 </div>
                 @if ($pendaftaranList->isEmpty())
                     <p class="p-muted" style="margin:0">Belum ada pendaftaran. <a href="{{ route('portal.lowongan.index') }}">Cari lowongan</a></p>
@@ -210,15 +202,8 @@
                                     @if ($item->status === 'failed' && $item->notes)
                                         <div class="p-muted">Alasan: {{ $item->notes }}</div>
                                     @endif
-                                    @if ($item->status === 'failed' && $item->notes)
-                                        <div class="p-muted">Alasan: {{ $item->notes }}</div>
-                                    @endif
                                 </div>
-                                @if (sprint(2))
-                                    <span class="p-badge p-badge-{{ $item->status }}">{{ Label::of(Label::APPLICATION_STATUS, $item->status) }}</span>
-                                @else
-                                    <span class="p-badge p-badge-completed">Terkirim</span>
-                                @endif
+                                <span class="p-badge p-badge-{{ $item->status }}">{{ Label::of(Label::APPLICATION_STATUS, $item->status) }}</span>
                             </li>
                         @endforeach
                     </ul>

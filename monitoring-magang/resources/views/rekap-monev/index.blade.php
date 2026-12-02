@@ -40,7 +40,9 @@
                     </select>
                 </div>
                 <button class="p-btn p-btn-primary">Terapkan</button>
-                <a href="{{ route('rekap-monev.ekspor', ['jadwalId' => $jadwal->id] + request()->only('prodi')) }}" class="p-btn p-btn-light">⬇ Unduh CSV</a>
+                @if (sprint(3)) {{-- PB-14: ekspor laporan --}}
+                    <a href="{{ route('rekap-monev.ekspor', ['jadwalId' => $jadwal->id] + request()->only('prodi')) }}" class="p-btn p-btn-light">⬇ Unduh CSV</a>
+                @endif
             </div>
         </form>
 

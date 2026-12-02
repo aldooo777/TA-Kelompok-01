@@ -120,7 +120,7 @@ class MasterData
 
     public static function get(string $key): array
     {
-        $def = self::all()[$key] ?? abort(404);        $def = self::all()[$key] ?? abort(404);
+        $def = self::all()[$key] ?? abort(404);
         abort_unless(sprint($def['sprint'] ?? 1), 404); // halaman milik sprint yang belum aktif
         return $def + ['key' => $key];
     }

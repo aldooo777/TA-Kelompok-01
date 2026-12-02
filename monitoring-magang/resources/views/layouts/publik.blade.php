@@ -169,6 +169,7 @@
                             Beranda
                         </a>
 
+                        @if (sprint(3)) {{-- PB-17: profil dan bentuk PDLK --}}
                         <div class="relative group">
                             <button class="px-2.5 py-1.5 transition-colors inline-flex items-center gap-1 {{ request()->routeIs('tentang', 'struktur') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}" type="button">
                                 Profil <span class="material-symbols-outlined text-[16px]">expand_more</span>
@@ -183,21 +184,25 @@
                         class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('jenis-pdlk*') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
                             Jenis PDLK
                         </a>
+                        @endif
                         <a href="{{ route('lowongan.index') }}"
                            class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('lowongan.*') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
                             Lowongan PDLK
                         </a>
 
+                        @if (sprint(3)) {{-- PB-13, PB-15 --}}
                         <a href="{{ route('berita.index') }}"
                         class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('berita.*', 'hasil.*') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
                             Pengumuman
                         </a>
+                        @endif
 
                         <a href="{{ route('mitra') }}"
                         class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('mitra') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
                             Mitra
                         </a>
 
+                        @if (sprint(3)) {{-- PB-17, PB-14 --}}
                         <a href="{{ route('galeri.index') }}"
                            class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('galeri.*') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
                             Galeri
@@ -207,6 +212,7 @@
                         class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('rekapitulasi') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
                             Rekapitulasi Data
                         </a>
+                        @endif
                     </nav>
 
                     <a href="{{ session()->has('cis_user') ? route('dashboard') : route('login') }}"
@@ -225,16 +231,22 @@
             <div class="hidden lg:hidden bg-[#1a81c2] border-t border-white/10 px-margin-mobile py-4 font-label-md text-label-md" id="mobile-nav-menu">
                 <nav class="flex flex-col gap-1">
                     <a class="px-3 py-2 rounded {{ request()->routeIs('beranda') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('beranda') }}">Beranda</a>
+                    @if (sprint(3))
                     <div class="px-3 py-1 text-white/70 font-semibold">Profil</div>
                     <a class="pl-6 pr-3 py-1.5 text-white hover:bg-white/10 rounded" href="{{ route('tentang') }}">Visi, Misi &amp; Tujuan</a>
                     <a class="pl-6 pr-3 py-1.5 rounded {{ request()->routeIs('struktur') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('struktur') }}">Struktur Organisasi</a>
                     <a class="px-3 py-2 rounded {{ request()->routeIs('jenis-pdlk*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('jenis-pdlk') }}">Jenis PDLK</a>
+                    @endif
                     <a class="px-3 py-2 rounded {{ request()->routeIs('lowongan.*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('lowongan.index') }}">Lowongan PDLK</a>
+                    @if (sprint(3))
                     <div class="px-3 py-1 text-white/70 font-semibold">Pengumuman</div>
                     <a class="px-3 py-2 rounded {{ request()->routeIs('berita.*', 'hasil.*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('berita.index') }}">Pengumuman</a>
+                    @endif
                     <a class="px-3 py-2 rounded {{ request()->routeIs('mitra') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('mitra') }}">Mitra</a>
+                    @if (sprint(3))
                     <a class="px-3 py-2 rounded {{ request()->routeIs('galeri.*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('galeri.index') }}">Galeri</a>
                     <a class="px-3 py-2 rounded {{ request()->routeIs('rekapitulasi') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('rekapitulasi') }}">Rekapitulasi Data</a>
+                    @endif
                 </nav>
             </div>
         </div>
@@ -308,14 +320,20 @@
                     <h4 class="font-headline-sm text-headline-sm text-white font-semibold mb-2 border-b border-white/20 pb-2">Tautan Cepat</h4>
                     <ul class="flex flex-col gap-1.5 font-body-sm text-body-sm list-none p-0 m-0">
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('beranda') }}">Beranda</a></li>
+                        @if (sprint(3))
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('tentang') }}">Visi, Misi &amp; Tujuan</a></li>
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('struktur') }}">Struktur Organisasi</a></li>
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('jenis-pdlk') }}">Jenis PDLK</a></li>
+                        @endif
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('lowongan.index') }}">Lowongan PDLK</a></li>
+                        @if (sprint(3))
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('berita.index') }}">Pengumuman &amp; Berita</a></li>
+                        @endif
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('mitra') }}">Mitra</a></li>
+                        @if (sprint(3))
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('galeri.index') }}">Galeri</a></li>
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('rekapitulasi') }}">Rekapitulasi Data</a></li>
+                        @endif
                     </ul>
                 </div>
 

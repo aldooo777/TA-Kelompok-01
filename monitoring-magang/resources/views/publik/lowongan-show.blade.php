@@ -126,7 +126,7 @@
     <div class="w-full bg-white py-10">
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin">
 
-            @if (sprint(2) && $hasil->isNotEmpty())
+            @if (sprint(3) && $hasil->isNotEmpty())
                 <div class="mb-8 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-center gap-3">
                     <i class="bi bi-check-circle-fill text-emerald-600 text-xl shrink-0"></i>
                     <div class="font-body-md text-body-md">
@@ -451,7 +451,12 @@
                                     </div>
                                 @endif
 
-                                @if ($dibuka)
+                                @if ($dibuka && session()->has('cis_user') && \App\Support\Peran::aktif() !== 'student')
+                                    {{-- Staf UPT, koordinator, dan Kaprodi tidak dapat mendaftar --}}
+                                    <div class="w-full bg-slate-100 text-slate-600 p-3 rounded-lg text-center font-label-md text-sm font-semibold">
+                                        Pendaftaran hanya untuk mahasiswa
+                                    </div>
+                                @elseif ($dibuka)
                                     <a href="{{ route('mahasiswa.pendaftaran.create', $v->slug) }}"
                                        class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#003580] hover:bg-[#00173d] text-white font-label-md text-label-md font-bold transition-all shadow-md no-underline">
                                         <i class="bi {{ session()->has('cis_user') ? 'bi-pencil-square' : 'bi-box-arrow-in-right' }} text-lg"></i>
@@ -660,7 +665,7 @@
 
     @include('partials.lampiran', ['lampiran' => $lampiran])
 
-    @if (sprint(2) && $hasil->isNotEmpty())
+    @if (sprint(3) && $hasil->isNotEmpty())
         <div class="p-alert p-alert-success">
             Hasil seleksi sudah diumumkan:
             @foreach ($hasil as $h)<a href="{{ route('hasil.show', $h->slug) }}"><strong>{{ $h->title }}</strong></a>@if (!$loop->last), @endif @endforeach
@@ -687,7 +692,10 @@
                 Seleksi dilakukan oleh mitra; UPT PP-ESTEM meneruskan data pendaftar dan memperbarui status pendaftaran Anda.
             </p>
             <div style="margin-top:16px">
-                @if ($dibuka)
+                @if ($dibuka && session()->has('cis_user') && \App\Support\Peran::aktif() !== 'student')
+                    {{-- Staf UPT, koordinator, dan Kaprodi tidak dapat mendaftar --}}
+                    <p class="p-muted" style="margin:0">Pendaftaran hanya untuk mahasiswa.</p>
+                @elseif ($dibuka)
                     <a href="{{ route('mahasiswa.pendaftaran.create', $v->slug) }}" class="p-btn p-btn-primary">
                         {{ session()->has('cis_user') ? 'Daftar Sekarang →' : 'Login untuk Mendaftar →' }}
                     </a>

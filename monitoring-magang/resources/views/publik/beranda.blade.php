@@ -27,10 +27,12 @@
                         <i class="bi bi-briefcase"></i>
                         <span>Lihat Lowongan PDLK</span>
                     </a>
+                    @if (sprint(3)) {{-- bagian Jenis PDLK baru tampil di Sprint 3 --}}
                     <a class="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-transparent text-white font-label-lg text-label-lg border-2 border-white hover:bg-white hover:text-primary transition-all" href="#jenis-pdlk">
                         <i class="bi bi-info-circle"></i>
                         <span>Pelajari Jenis PDLK</span>
                     </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -89,6 +91,7 @@
     </div>
 
     {{-- SECTION 2: PROFIL UPT PP-ESTEM & STRUKTUR ORGANISASI --}}
+    @if (sprint(3)) {{-- PB-17: tampil mulai Sprint 3 --}}
     <section class="w-full bg-[#dce3eb] py-space-xl mt-12" id="profil">
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-center">
@@ -217,7 +220,10 @@
         </div>
     </section>
 
+    @endif
+
     {{-- SECTION 3: JENIS KEGIATAN PDLK (Dinamis dari activity_types) --}}
+    @if (sprint(3)) {{-- PB-17: tampil mulai Sprint 3 --}}
     <section class="w-full bg-[#003580] py-space-xl relative overflow-hidden" id="jenis-pdlk">
         <div class="absolute -right-20 -bottom-20 w-96 h-96 rounded-full bg-[#0055A5]/40 blur-3xl pointer-events-none"></div>
         <div class="absolute -left-20 -top-20 w-96 h-96 rounded-full bg-[#0055A5]/30 blur-3xl pointer-events-none"></div>
@@ -281,6 +287,8 @@
             </div>
         </div>
     </section>
+
+    @endif
 
     {{-- SECTION 4: LOWONGAN PDLK TERBARU (Dinamis dari Query::LOWONGAN) --}}
     <section class="w-full bg-[#dce3eb] py-space-xl" id="lowongan">
@@ -426,6 +434,7 @@
     </section>
 
     {{-- SECTION 5: PENGUMUMAN & BERITA PDLK --}}
+    @if (sprint(3)) {{-- PB-13, PB-15: tampil mulai Sprint 3 --}}
     <section class="w-full bg-white py-space-xl" id="pengumuman">
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin">
             <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
@@ -441,7 +450,7 @@
                 <div class="inline-flex p-1 bg-surface-container rounded-lg gap-1" id="announcement-tabs">
                     <button class="tab-btn px-4 py-1.5 rounded font-label-md text-label-md transition-colors bg-[#1a81c2] text-white" data-filter="all" type="button">Semua</button>
                     <button class="tab-btn px-4 py-1.5 rounded font-label-md text-label-md transition-colors text-on-surface-variant hover:text-primary" data-filter="berita" type="button">Berita</button>
-                    @if (sprint(2))
+                    @if (sprint(3))
                         <button class="tab-btn px-4 py-1.5 rounded font-label-md text-label-md transition-colors text-on-surface-variant hover:text-primary" data-filter="seleksi" type="button">Hasil Seleksi</button>
                     @endif
                 </div>
@@ -499,6 +508,8 @@
             </div>
         </div>
     </section>
+
+    @endif
 
     {{-- SECTION 6: MITRA KOLABORASI PDLK (Dinamis dari partners) --}}
     <section class="w-full bg-white py-space-xl border-t border-outline-variant/20" id="mitra">
@@ -586,6 +597,7 @@
     </section>
 
     {{-- SECTION 7: GALERI KEGIATAN PDLK (Dinamis dari galleries) --}}
+    @if (sprint(3)) {{-- PB-17: tampil mulai Sprint 3 --}}
     <section class="w-full bg-[#dce3eb] py-space-xl" id="galeri">
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin">
             <div class="text-center max-w-2xl mx-auto mb-12 flex flex-col items-center">
@@ -637,7 +649,10 @@
         </div>
     </section>
 
+    @endif
+
     {{-- SECTION 8: REKAPITULASI PESERTA PDLK (Dinamis dari periods & pdlk_participants) --}}
+    @if (sprint(3)) {{-- PB-14: tampil mulai Sprint 3 --}}
     <section class="w-full bg-white py-space-xl border-t border-outline-variant/30" id="rekapitulasi">
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin">
             <div class="text-center max-w-2xl mx-auto mb-12 flex flex-col items-center">
@@ -737,6 +752,7 @@
             </div>
         </div>
     </section>
+    @endif
 
 </div>
 @endsection

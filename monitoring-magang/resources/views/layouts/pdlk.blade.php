@@ -78,6 +78,7 @@
             ]];
         }
     } elseif (in_array($peranAktif, ['pdlk_coordinator', 'program_head'], true)) {
+        $menu[] = ['Lowongan PDLK', 'bi-briefcase', route('portal.lowongan.index'), request()->routeIs('portal.lowongan.*'), []];
         // Sprint 2: pemantauan peserta (PB-12) dan monev prodi (PB-10)
         if (sprint(2)) {
             $menu[] = ['Mahasiswa PDLK', 'bi-mortarboard', route('peserta.index'), request()->routeIs('peserta.*'), array_values(array_filter([
