@@ -154,11 +154,11 @@ Route::middleware('cis.auth')->group(function () {
     */
     Route::middleware('peran:upt_staff')->prefix('kelola')->name('kelola.')->group(function () {
         Route::resource('lowongan', LowonganController::class)->except('show')->parameters(['lowongan' => 'id']);
-        Route::resource('pedoman', PedomanController::class)->except('show')->parameters(['pedoman' => 'id']);
-        Route::patch('pedoman/{id}/status', [PedomanController::class, 'toggle'])->whereNumber('id')->name('pedoman.toggle');
 
-        // Sprint 3: hasil seleksi (PB-13), berita (PB-15), galeri (PB-17)
+        // Sprint 3: hasil seleksi (PB-13), berita (PB-15), pedoman (PB-16), galeri (PB-17)
         Route::middleware('sprint:3')->group(function () {
+            Route::resource('pedoman', PedomanController::class)->except('show')->parameters(['pedoman' => 'id']);
+            Route::patch('pedoman/{id}/status', [PedomanController::class, 'toggle'])->whereNumber('id')->name('pedoman.toggle');
             Route::resource('hasil', HasilController::class)->except('show')->parameters(['hasil' => 'id']);
             Route::resource('postingan', PostinganController::class)->except('show')->parameters(['postingan' => 'id']);
             Route::resource('galeri', GaleriController::class)->except('show')->parameters(['galeri' => 'id']);

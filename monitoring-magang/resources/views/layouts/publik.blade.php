@@ -181,18 +181,18 @@
                             </div>
                         @endif
 
-                        {{-- Dropdown Program PDLK (Jenis PDLK & Pedoman PDLK) --}}
+                        {{-- Dropdown Program PDLK (Jenis PDLK & Pedoman PDLK) - Sprint 3 (PB-16, PB-17) --}}
+                        @if (sprint(3))
                         <div class="relative group">
                             <button class="px-2.5 py-1.5 transition-colors inline-flex items-center gap-1 {{ request()->routeIs('jenis-pdlk*', 'pedoman.*') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}" type="button">
                                 Program PDLK <span class="material-symbols-outlined text-[16px]">expand_more</span>
                             </button>
                             <div class="absolute left-0 top-full hidden group-hover:block bg-[#1a81c2] shadow-lg rounded-lg py-2 min-w-[200px] z-50 border-t-2 border-[#46166c]">
-                                @if (sprint(3))
-                                    <a class="block px-4 py-2 text-white hover:bg-white/10 hover:text-[#8cc5dd] text-label-md font-label-md" href="{{ route('jenis-pdlk') }}">Jenis PDLK</a>
-                                @endif
+                                <a class="block px-4 py-2 text-white hover:bg-white/10 hover:text-[#8cc5dd] text-label-md font-label-md" href="{{ route('jenis-pdlk') }}">Jenis PDLK</a>
                                 <a class="block px-4 py-2 text-white hover:bg-white/10 hover:text-[#8cc5dd] text-label-md font-label-md" href="{{ route('pedoman.index') }}">Pedoman PDLK</a>
                             </div>
                         </div>
+                        @endif
 
                         <a href="{{ route('lowongan.index') }}"
                            class="px-2.5 py-1.5 transition-colors {{ request()->routeIs('lowongan.*') ? 'bg-white/20 text-white font-bold rounded-lg' : 'text-white hover:text-[#8cc5dd]' }}">
@@ -247,11 +247,11 @@
                         <a class="pl-6 pr-3 py-1.5 rounded {{ request()->routeIs('struktur') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('struktur') }}">Struktur Organisasi</a>
                     @endif
 
-                    <div class="px-3 py-1 text-white/70 font-semibold">Program PDLK</div>
                     @if (sprint(3))
+                        <div class="px-3 py-1 text-white/70 font-semibold">Program PDLK</div>
                         <a class="pl-6 pr-3 py-1.5 rounded {{ request()->routeIs('jenis-pdlk*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('jenis-pdlk') }}">Jenis PDLK</a>
+                        <a class="pl-6 pr-3 py-1.5 rounded {{ request()->routeIs('pedoman.*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('pedoman.index') }}">Pedoman PDLK</a>
                     @endif
-                    <a class="pl-6 pr-3 py-1.5 rounded {{ request()->routeIs('pedoman.*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('pedoman.index') }}">Pedoman PDLK</a>
 
                     <a class="px-3 py-2 rounded {{ request()->routeIs('lowongan.*') ? 'bg-white/20 text-white font-bold' : 'text-white hover:bg-white/10' }}" href="{{ route('lowongan.index') }}">Lowongan PDLK</a>
                     @if (sprint(3))
@@ -339,8 +339,8 @@
                             <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('tentang') }}">Visi, Misi &amp; Tujuan</a></li>
                             <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('struktur') }}">Struktur Organisasi</a></li>
                             <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('jenis-pdlk') }}">Jenis PDLK</a></li>
+                            <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('pedoman.index') }}">Pedoman PDLK</a></li>
                         @endif
-                        <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('pedoman.index') }}">Pedoman PDLK</a></li>
                         <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('lowongan.index') }}">Lowongan PDLK</a></li>
                         @if (sprint(3))
                             <li class="flex items-center gap-1"><i class="bi bi-chevron-right text-white/60 text-[10px]"></i><a class="text-white/85 hover:text-[#8cc5dd] transition-colors" href="{{ route('berita.index') }}">Pengumuman &amp; Berita</a></li>

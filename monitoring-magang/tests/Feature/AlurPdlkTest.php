@@ -627,7 +627,7 @@ class AlurPdlkTest extends TestCase
     {
         config(['pdlk.sprint' => 2]);
         $this->sebagai('Staf', ['upt_staff' => null]);
-        $this->get('/dashboard')->assertOk()->assertSee('Kuesioner')->assertSee('Pemantauan Pengisian')->assertDontSee('Galeri Kegiatan');
+        $this->get('/dashboard')->assertOk()->assertSee('Kuesioner')->assertSee('Rekap Hasil Monev')->assertDontSee('Galeri Kegiatan');
         foreach (['/peserta-pdlk', '/peserta-pdlk/tambah', '/kelola/kuesioner', '/kelola/jadwal-monev'] as $url) {
             $this->get($url)->assertOk();
         }
