@@ -22,6 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
         'sprint' => \App\Http\Middleware\EnsureSprint::class,
     ]);
 
+    // Berkas yang sudah dipilih tidak hilang saat formulir gagal validasi.
+    $middleware->web(append: [\App\Http\Middleware\SimpanUnggahanSementara::class]);
+
     // Pengunjung yang belum login diarahkan ke halaman login CIS.
     $middleware->redirectGuestsTo(fn () => route('login'));
 })

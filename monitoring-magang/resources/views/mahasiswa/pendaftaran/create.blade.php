@@ -73,6 +73,7 @@
             <div class="p-field p-span-2">
                 <label for="dokumen">Berkas persyaratan (1 file PDF) <span class="p-required">*</span></label>
                 <input type="file" id="dokumen" name="dokumen" accept="application/pdf" class="p-input" required>
+                @include('partials.unggahan-lama', ['nama' => 'dokumen'])
                 <p class="p-help">
                     Gabungkan berkas berikut menjadi <strong>satu file PDF</strong> (maks. 10 MB):
                     KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
@@ -85,7 +86,7 @@
                 </div>
                 @foreach ($fields as $field)
                     <div class="p-field {{ $field->field_type === 'textarea' ? 'p-span-2' : '' }}">
-                        <label for="tambahan_{{ $field->id }}">{{ $field->label }} <span class="p-optional">(opsional)</span></label>
+                        <label for="tambahan_{{ $field->id }}">{{ $field->label }}</label>
                         @if ($field->field_type === 'textarea')
                             <textarea id="tambahan_{{ $field->id }}" name="tambahan[{{ $field->id }}]" class="p-textarea" rows="4">{{ old('tambahan.' . $field->id) }}</textarea>
                         @else

@@ -42,6 +42,7 @@
                 <div class="p-field">
                     <label for="cover">Foto sampul</label>
                     <input type="file" id="cover" name="cover" accept="image/*" class="p-input">
+                    @include('partials.unggahan-lama', ['nama' => 'cover'])
                     @if (!$baru && $galeri->cover_image)
                         <div class="p-upload-preview"><img src="{{ file_url($galeri->cover_image) }}" alt=""></div>
                     @endif
@@ -49,6 +50,7 @@
                 <div class="p-field">
                     <label for="items">Tambah foto / video <span class="p-optional">(bisa pilih banyak, maks. 20 MB per file)</span></label>
                     <input type="file" id="items" name="items[]" accept="image/*,video/mp4" class="p-input" multiple>
+                    @include('partials.unggahan-lama', ['nama' => 'items'])
                 </div>
             </div>
         </div>
@@ -67,7 +69,7 @@
                                 @endif
                             </div>
                             <div class="p-post-body">
-                                <input name="caption[{{ $item->id }}]" class="p-input" value="{{ $item->caption }}" placeholder="Keterangan (opsional)">
+                                <input name="caption[{{ $item->id }}]" class="p-input" value="{{ $item->caption }}" placeholder="Keterangan foto">
                                 <button type="submit" form="hapus-{{ $item->id }}" class="p-btn p-btn-danger p-btn-sm">Hapus item</button>
                             </div>
                         </div>

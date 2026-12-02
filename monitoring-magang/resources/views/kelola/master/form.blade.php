@@ -43,6 +43,7 @@
                             @break
                         @case('image')
                             <input type="file" id="{{ $kolom }}" name="{{ $kolom }}" accept="image/*" class="p-input">
+                            @include('partials.unggahan-lama', ['nama' => $kolom])
                             @if (!$baru && $row->$kolom)
                                 <div class="p-upload-preview"><img src="{{ file_url($row->$kolom) }}" alt=""></div>
                                 <label class="p-check" style="margin-top:8px"><input type="checkbox" name="hapus_{{ $kolom }}" value="1"> Hapus gambar</label>

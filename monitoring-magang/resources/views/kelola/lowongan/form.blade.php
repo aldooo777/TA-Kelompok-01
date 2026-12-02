@@ -56,7 +56,7 @@
                 </div>
 
                 <div class="p-field">
-                    <label for="period_id">Periode <span class="p-optional">(opsional)</span></label>
+                    <label for="period_id">Periode</label>
                     <select id="period_id" name="period_id" class="p-select">
                         <option value="">Tanpa periode</option>
                         @foreach ($periodeList as $pr)
@@ -66,28 +66,28 @@
                 </div>
 
                 <div class="p-field">
-                    <label for="position">Posisi <span class="p-optional">(opsional)</span></label>
+                    <label for="position">Posisi</label>
                     <input id="position" name="position" class="p-input" value="{{ old('position', $l?->position) }}">
                 </div>
 
                 <div class="p-field">
-                    <label for="location">Lokasi <span class="p-optional">(opsional)</span></label>
+                    <label for="location">Lokasi</label>
                     <input id="location" name="location" class="p-input" value="{{ old('location', $l?->location) }}" placeholder="Contoh: Jakarta / Remote">
                 </div>
 
                 <div class="p-field">
-                    <label for="quota">Kuota <span class="p-optional">(opsional)</span></label>
+                    <label for="quota">Kuota</label>
                     <input type="number" min="1" id="quota" name="quota" class="p-input" value="{{ old('quota', $l?->quota) }}">
                 </div>
 
                 <div class="p-field">
-                    <label for="registration_start_date">Tanggal buka <span class="p-optional">(opsional)</span></label>
+                    <label for="registration_start_date">Tanggal buka</label>
                     <input type="date" id="registration_start_date" name="registration_start_date" class="p-input"
                            value="{{ old('registration_start_date', $l?->registration_start_date) }}">
                 </div>
 
                 <div class="p-field">
-                    <label for="registration_deadline">Batas pendaftaran <span class="p-optional">(opsional)</span></label>
+                    <label for="registration_deadline">Batas pendaftaran</label>
                     <input type="date" id="registration_deadline" name="registration_deadline" class="p-input"
                            value="{{ old('registration_deadline', $l?->registration_deadline) }}">
                 </div>
@@ -108,8 +108,9 @@
                 </div>
 
                 <div class="p-field p-span-2">
-                    <label for="cover">Poster <span class="p-optional">(opsional, maks. 4 MB)</span></label>
+                    <label for="cover">Poster <span class="p-optional">(maks. 4 MB)</span></label>
                     <input type="file" id="cover" name="cover" accept="image/jpeg,image/png,image/webp" class="p-input">
+                    @include('partials.unggahan-lama', ['nama' => 'cover'])
                     @if ($l?->cover_image)
                         <label class="p-check" style="margin-top:8px"><input type="checkbox" name="hapus_cover" value="1"> Hapus poster saat ini</label>
                     @endif
@@ -147,7 +148,7 @@
         <div class="p-card" id="boxFieldTambahan" @if ($tipeDaftar === 'external') hidden @endif>
             <div class="p-card-header">
                 <div>
-                    <h2 class="p-card-title">Isian Tambahan Formulir <span class="p-optional">(opsional)</span></h2>
+                    <h2 class="p-card-title">Isian Tambahan Formulir</h2>
                     <p class="p-card-subtitle">
                         Formulir pendaftaran sudah berisi nama, NIM, prodi, semester, IPK, no. HP, email, dan satu file dokumen gabungan.
                         Tambahkan isian lain hanya bila diminta mitra. Isian tambahan <strong>tidak wajib</strong> diisi mahasiswa.

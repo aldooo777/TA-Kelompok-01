@@ -57,8 +57,9 @@
                     <textarea id="content" name="content" class="p-textarea" rows="4" placeholder="Contoh: Mahasiswa yang lulus akan dihubungi langsung oleh mitra.">{{ old('content', $hasil?->content) }}</textarea>
                 </div>
                 <div class="p-field p-span-2">
-                    <label for="lampiran_pdf">Lampiran daftar nama <span class="p-optional">(opsional, PDF, maks. 10 MB)</span></label>
+                    <label for="lampiran_pdf">Lampiran daftar nama <span class="p-optional">(PDF, maks. 10 MB)</span></label>
                     <input type="file" id="lampiran_pdf" name="lampiran_pdf" class="p-input" accept="application/pdf">
+                    @include('partials.unggahan-lama', ['nama' => 'lampiran_pdf'])
                     @if ($hasil?->attachment_path)
                         <p class="p-help"><a href="{{ file_url($hasil->attachment_path) }}" target="_blank" rel="noopener">Lihat lampiran saat ini</a></p>
                         <label class="p-check"><input type="checkbox" name="hapus_lampiran_pdf" value="1"> Hapus lampiran saat ini</label>

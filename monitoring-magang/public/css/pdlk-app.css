@@ -187,7 +187,7 @@
     font-size: 14px;
     color: var(--pd-text);
 }
-.p-required { color: var(--pd-danger); }
+.p-required { color: var(--pd-danger); font-size: .8em; font-weight: 700; margin-left: 2px; vertical-align: top; }
 .p-optional { color: var(--pd-muted); font-weight: 400; font-size: 13px; }
 
 .p-input,
@@ -212,6 +212,14 @@
 }
 .p-input[aria-invalid="true"], .p-select[aria-invalid="true"], .p-textarea[aria-invalid="true"] { border-color: var(--pd-danger); }
 .p-help { margin: 6px 0 0; font-size: 13px; color: var(--pd-muted); line-height: 1.45; }
+
+/* Berkas yang sudah terunggah sebelum formulir gagal validasi */
+.p-upload-lama { margin-top: 8px; padding: 8px 12px; border: 1px solid #bfe3cc; border-radius: var(--pd-radius-sm); background: #f0faf3; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.p-upload-lama span { color: #1f7a45; font-weight: 600; }
+.p-upload-lama small { color: var(--pd-muted); }
+
+/* Kalender (flatpickr) mengikuti tampilan input */
+.flatpickr-input[readonly] { background: #fff; cursor: pointer; }
 .p-error { margin: 6px 0 0; font-size: 13px; color: var(--pd-danger); }
 .p-check { display: inline-flex; gap: 8px; align-items: center; font-weight: 400; cursor: pointer; }
 .p-check input { width: 16px; height: 16px; accent-color: var(--pd-primary); }

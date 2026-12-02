@@ -76,6 +76,7 @@
                         @endif
                         @if ($bisaIsi)
                             <input type="file" id="j{{ $x->id }}" name="jawaban[{{ $x->id }}]" class="p-input" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx">
+                            @include('partials.unggahan-lama', ['nama' => 'jawaban.' . $x->id])
                             <p class="p-help">Bukti pelaksanaan, misalnya foto saat meeting (PDF/gambar/Word, maks. 10 MB).{{ $j?->file_path ? ' Unggah lagi untuk mengganti.' : '' }}</p>
                         @endif
                         @break

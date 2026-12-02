@@ -766,4 +766,41 @@ class AlurPdlkTest extends TestCase
         $this->patch("/kelola/pendaftaran/$apId/status", ['status' => 'processing', 'notes' => 'abaikan'])->assertSessionHasNoErrors();
         $this->assertNull(Sql::value('SELECT notes FROM applications WHERE id = ?', [$apId]));
     }
+
+    public function test_berkas_tidak_hilang_saat_formulir_gagal_validasi(): void
+    {
+        [, $slug] = $this->lowongan();
+        $prodi = $this->prodi('D3TI');
+        $this->cisPalsu('11324031', 'mhs31@students.del.ac.id');
+        $this->sebagai('Mahasiswa', [], ['email' => 'mhs31@students.del.ac.id']);
+        $sah = ['nim' => '11324031', 'study_program_id' => $prodi, 'semester' => 5, 'gpa' => '3.50',
+            'phone' => '081234567831', 'email' => 'mhs31@students.del.ac.id', 'persetujuan' => 1];
+
+        // IPK salah, tetapi PDF sudah dipilih
+        $this->from("/lowongan/$slug/daftar")->post("/lowongan/$slug/daftar", ['gpa' => '5'] + $sah + [
+            'dokumen' => UploadedFile::fake()->createWithContent('berkas-aldo.pdf', "%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF"),
+        ])->assertSessionHasErrors('gpa')->assertSessionMissing('errors.dokumen');
+        $simpanan = session('unggahan_sementara');
+        $this->assertSame('berkas-aldo.pdf', $simpanan['dokumen']['nama']);
+        Storage::disk('local')->assertExists($simpanan['dokumen']['path']);
+
+        // Halaman formulir menampilkan berkas yang sudah terunggah
+        $this->get("/lowongan/$slug/daftar")->assertOk()->assertSee('berkas-aldo.pdf')->assertSee('_unggahan_lama[dokumen]', false);
+
+        // Kirim ulang tanpa memilih PDF lagi: berhasil memakai berkas sebelumnya
+        $this->post("/lowongan/$slug/daftar", $sah + ['_unggahan_lama' => ['dokumen' => 1]])
+            ->assertSessionHasNoErrors()->assertRedirect('/pendaftaran-saya');
+        $ap = Sql::one("SELECT * FROM applications WHERE nim = '11324031'");
+        $this->assertSame('berkas-aldo.pdf', $ap->document_original_name);
+        Storage::disk('local')->assertExists($ap->document_path);
+        Storage::disk('local')->assertMissing($simpanan['dokumen']['path']);
+        $this->assertNull(session('unggahan_sementara'));
+
+        // Berkas yang justru salah (bukan PDF) tidak dipertahankan
+        [, $slug2] = $this->lowongan([], ['title' => 'Magang Lain']);
+        $this->from("/lowongan/$slug2/daftar")->post("/lowongan/$slug2/daftar", $sah + [
+            'dokumen' => UploadedFile::fake()->create('salah.docx', 50),
+        ])->assertSessionHasErrors('dokumen');
+        $this->assertNull(session('unggahan_sementara'));
+    }
 }

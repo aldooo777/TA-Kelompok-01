@@ -26,8 +26,9 @@
 
         <div class="p-form-grid">
             <div class="p-field p-span-2">
-                <label for="foto">Foto <span class="p-optional">(opsional, JPG/PNG/WEBP, maks. 4 MB)</span></label>
+                <label for="foto">Foto <span class="p-optional">(JPG/PNG/WEBP, maks. 4 MB)</span></label>
                 <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp" class="p-input">
+                @include('partials.unggahan-lama', ['nama' => 'foto'])
                 <div class="p-upload-preview" id="fotoPreview" @if (!$berita?->cover_image) hidden @endif>
                     <img src="{{ file_url($berita?->cover_image) }}" alt="Pratinjau foto">
                 </div>
@@ -43,7 +44,7 @@
             </div>
 
             <div class="p-field p-span-2">
-                <label for="summary">Ringkasan <span class="p-optional">(opsional, tampil di kartu berita)</span></label>
+                <label for="summary">Ringkasan <span class="p-optional">(tampil di kartu berita)</span></label>
                 <input id="summary" name="summary" class="p-input" maxlength="255" value="{{ old('summary', $berita?->summary) }}">
             </div>
 

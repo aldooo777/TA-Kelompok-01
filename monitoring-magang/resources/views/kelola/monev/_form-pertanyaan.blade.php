@@ -9,11 +9,11 @@
     @if ($x) @method('PUT') @endif
     <div class="p-form-grid">
         <div class="p-field">
-            <label for="section_{{ $uid }}">Bagian <span class="p-optional">(opsional)</span></label>
+            <label for="section_{{ $uid }}">Bagian</label>
             <input id="section_{{ $uid }}" name="section_title" class="p-input" value="{{ $x?->section_title }}" placeholder="Contoh: Kegiatan selama PDLK">
         </div>
         <div class="p-field">
-            <label for="type_{{ $uid }}">Tipe jawaban</label>
+            <label for="type_{{ $uid }}">Tipe jawaban <span class="p-required">*</span></label>
             <select id="type_{{ $uid }}" name="question_type" class="p-select" data-tipe>
                 @foreach (Label::QUESTION_TYPE as $v => $l)
                     <option value="{{ $v }}" @selected($tipe === $v)>{{ $l }}</option>
