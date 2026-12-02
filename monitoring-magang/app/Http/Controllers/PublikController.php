@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\Query;
 use App\Support\Sql;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Halaman yang dapat dibuka tanpa login (Guest).
@@ -145,6 +146,54 @@ class PublikController extends Controller
             'periode' => Sql::all('SELECT id, name FROM periods WHERE is_active = true ORDER BY start_date DESC, id DESC'),
             'q' => $q ?? '',
         ]);
+    }
+    public function pedoman(Request $request)
+    {
+        $where = ['is_active = true'];
+        $bind = [];
+
+        $tahun = $request->query('tahun');
+        if ($tahun !== null && $tahun !== '' && ctype_digit((string) $tahun)) {
+            $where[] = 'document_year = ?';
+            $bind[] = (int) $tahun;
+        } else {
+            $tahun = '';
+        }
+
+        if (($q = trim((string) $request->query('q'))) !== '') {
+            $where[] = '(LOWER(title) LIKE ? OR LOWER(COALESCE(description, \'\')) LIKE ? OR LOWER(COALESCE(file_name, \'\')) LIKE ?)';
+            array_push($bind, ...array_fill(0, 3, '%' . mb_strtolower($q) . '%'));
+        }
+
+        $pedoman = Sql::all(
+            'SELECT * FROM guidelines WHERE ' . implode(' AND ', $where) . '
+            ORDER BY display_order IS NULL, display_order ASC, document_year DESC, id DESC',
+            $bind
+        );
+
+        $daftarTahun = Sql::all(
+            'SELECT DISTINCT document_year AS tahun FROM guidelines
+            WHERE is_active = true AND document_year IS NOT NULL
+            ORDER BY document_year DESC'
+        );
+
+        return view('publik.pedoman', [
+            'pedoman' => $pedoman,
+            'daftarTahun' => $daftarTahun,
+            'tahun' => (string) $tahun,
+            'q' => $q ?? '',
+        ]);
+    }
+
+    public function pedomanUnduh(int $id)
+    {
+        $pedoman = Sql::oneOrFail('SELECT * FROM guidelines WHERE id = ? AND is_active = true', [$id]);
+        abort_unless($pedoman->file_path && Storage::disk('public')->exists($pedoman->file_path), 404);
+
+        return Storage::disk('public')->download(
+            $pedoman->file_path,
+            $pedoman->file_name ?: basename($pedoman->file_path)
+        );
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Http\Controllers\Kelola\MasterController;
 use App\Http\Controllers\Kelola\PendaftaranController as KelolaPendaftaranController;
 use App\Http\Controllers\Kelola\PenggunaController;
 use App\Http\Controllers\Kelola\PostinganController;
+use App\Http\Controllers\Kelola\PedomanController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\Mahasiswa\PendaftaranController;
 use App\Http\Controllers\Mahasiswa\MonevController;
@@ -47,6 +48,8 @@ Route::middleware('sprint:3')->group(function () {
     Route::get('/struktur-organisasi', [PublikController::class, 'strukturOrganisasi'])->name('struktur');
     Route::get('/jenis-pdlk', [PublikController::class, 'jenisPdlk'])->name('jenis-pdlk');
     Route::get('/jenis-pdlk/{slug}', [PublikController::class, 'jenisPdlkDetail'])->name('jenis-pdlk.show');
+    Route::get('/pedoman', [PublikController::class, 'pedoman'])->name('pedoman.index');
+    Route::get('/pedoman/{id}/unduh', [PublikController::class, 'pedomanUnduh'])->whereNumber('id')->name('pedoman.unduh');
 });
 
 /*
@@ -151,6 +154,8 @@ Route::middleware('cis.auth')->group(function () {
     */
     Route::middleware('peran:upt_staff')->prefix('kelola')->name('kelola.')->group(function () {
         Route::resource('lowongan', LowonganController::class)->except('show')->parameters(['lowongan' => 'id']);
+        Route::resource('pedoman', PedomanController::class)->except('show')->parameters(['pedoman' => 'id']);
+        Route::patch('pedoman/{id}/status', [PedomanController::class, 'toggle'])->whereNumber('id')->name('pedoman.toggle');
 
         // Sprint 3: hasil seleksi (PB-13), berita (PB-15), galeri (PB-17)
         Route::middleware('sprint:3')->group(function () {
