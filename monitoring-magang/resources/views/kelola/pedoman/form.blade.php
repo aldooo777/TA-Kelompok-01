@@ -46,7 +46,7 @@
 
             <div class="p-field p-span-2">
                 <label for="description">Deskripsi Singkat <span class="p-optional">(opsional)</span></label>
-                <textarea id="description" name="description" class="p-textarea" rows="4"
+                <textarea id="description" name="description" class="p-textarea" rows="4" data-editor
                           placeholder="Ringkasan isi atau peruntukan pedoman ini...">{{ old('description', $pedoman?->description) }}</textarea>
             </div>
 

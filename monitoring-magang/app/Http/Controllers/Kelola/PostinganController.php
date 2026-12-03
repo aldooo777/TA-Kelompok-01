@@ -89,10 +89,12 @@ class PostinganController extends Controller
 
     private function validasi(Request $request, ?object $berita = null): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, ['content']);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'summary' => ['nullable', 'string', 'max:255'],
-            'content' => ['required', 'string', 'max:10000'],
+            'content' => ['required', 'string', 'max:20000'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ] + Lampiran::RULES, [
             'title.required' => 'Judul wajib diisi.',

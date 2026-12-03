@@ -273,10 +273,10 @@
                                             <summary class="cursor-pointer font-semibold text-[#003580]">Detail &amp; Tujuan Kegiatan</summary>
                                             <div class="mt-2 space-y-2 leading-relaxed">
                                                 @if ($jenis->description)
-                                                    <p>{{ $jenis->description }}</p>
+                                                    <p>{{ teks_inline($jenis->description) }}</p>
                                                 @endif
                                                 @if ($jenis->objectives)
-                                                    <p><strong class="text-[#003580]">Tujuan:</strong> {{ $jenis->objectives }}</p>
+                                                    <p><strong class="text-[#003580]">Tujuan:</strong> {{ teks_inline($jenis->objectives) }}</p>
                                                 @endif
                                             </div>
                                         </details>

@@ -155,7 +155,7 @@
                         <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                             <i class="bi bi-lock text-lg text-gray-400"></i>
                         </div>
-                        <input class="input-del {{ $errors->has('password') || $errors->has('username') ? 'input-error' : '' }} w-full pl-10 pr-11 py-3 h-12 text-sm bg-gray-50/70 border border-[#c9d3de] rounded-[10px] text-gray-800 placeholder-gray-400 transition-all font-medium"
+                        <input class="input-del {{ $errors->has('password') ? 'input-error' : '' }} w-full pl-10 pr-11 py-3 h-12 text-sm bg-gray-50/70 border border-[#c9d3de] rounded-[10px] text-gray-800 placeholder-gray-400 transition-all font-medium"
                                id="password"
                                name="password"
                                type="password"
@@ -235,16 +235,74 @@
             }
         }
 
-        document.getElementById('loginForm').addEventListener('submit', function () {
+        // Login dikirim lewat fetch agar isian yang benar tetap di layar:
+        // kata sandi salah -> kata sandi dikosongkan, username tetap;
+        // username salah -> username dikosongkan, kata sandi tetap.
+        (function () {
+            const form = document.getElementById('loginForm');
+            const username = document.getElementById('username');
+            const password = document.getElementById('password');
+            const submitBtn = document.getElementById('submitBtn');
             const btnText = document.getElementById('btnText');
             const btnSpinner = document.getElementById('btnSpinner');
-            const submitBtn = document.getElementById('submitBtn');
 
-            btnText.classList.add('hidden');
-            btnSpinner.classList.remove('hidden');
-            submitBtn.classList.add('opacity-90', 'cursor-not-allowed');
-            submitBtn.disabled = true;
-        });
+            function proses(aktif) {
+                btnText.classList.toggle('hidden', aktif);
+                btnSpinner.classList.toggle('hidden', !aktif);
+                submitBtn.classList.toggle('opacity-90', aktif);
+                submitBtn.classList.toggle('cursor-not-allowed', aktif);
+                submitBtn.disabled = aktif;
+            }
+
+            function tampilkanError(pesan) {
+                let alert = document.getElementById('errorAlert');
+                if (!alert) {
+                    alert = document.createElement('div');
+                    alert.id = 'errorAlert';
+                    alert.setAttribute('role', 'alert');
+                    alert.className = 'mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start space-x-2.5 text-xs';
+                    alert.innerHTML = '<i class="bi bi-exclamation-circle-fill text-red-500 text-base shrink-0 mt-0.5"></i>'
+                        + '<div class="flex-1 space-y-1"></div>'
+                        + '<button aria-label="Tutup pesan error" class="text-red-400 hover:text-red-700 p-0.5" type="button"><i class="bi bi-x-lg text-xs"></i></button>';
+                    alert.querySelector('button').addEventListener('click', function () { alert.classList.add('hidden'); });
+                    form.before(alert);
+                }
+                alert.querySelector('.flex-1').textContent = pesan;
+                alert.classList.remove('hidden');
+            }
+
+            function tandai(kolom) {
+                [username, password].forEach(function (el) { el.classList.toggle('input-error', el.name === kolom); });
+                if (kolom === 'password') { password.value = ''; password.focus(); }
+                if (kolom === 'username') { username.value = ''; username.focus(); }
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                proses(true);
+                fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                }).then(function (r) {
+                    if (r.status === 419) { form.submit(); return; } // sesi kedaluwarsa: kirim biasa
+                    return r.json().catch(function () { return {}; }).then(function (d) {
+                        if (r.ok && d.redirect) { window.location.href = d.redirect; return; }
+                        proses(false);
+                        if (r.status === 429) { tampilkanError('Terlalu banyak percobaan masuk. Tunggu 1 menit lalu coba lagi.'); return; }
+                        if (d.errors) { // isian kosong
+                            const kolom = Object.keys(d.errors)[0];
+                            tampilkanError(d.errors[kolom][0]);
+                            [username, password].forEach(function (el) { el.classList.toggle('input-error', !!d.errors[el.name]); });
+                            return;
+                        }
+                        tampilkanError(d.pesan || 'Login gagal. Silakan coba lagi.');
+                        tandai(d.kolom);
+                    });
+                }).catch(function () { form.submit(); }); // jaringan bermasalah: kirim biasa
+            });
+        })();
     </script>
 </body>
 </html>

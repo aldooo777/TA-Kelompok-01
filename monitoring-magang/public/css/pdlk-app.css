@@ -427,3 +427,30 @@ a.p-stat:hover { border-color: #c9d6e8; }
     .p-page-title { font-size: 20px; }
     .p-hero { padding: 20px; }
 }
+
+/* ---------- Teks berformat dari editor (CKEditor) ---------- */
+.teks-kaya { line-height: 1.7; overflow-wrap: anywhere; }
+.teks-kaya > * + * { margin-top: .75em; }
+.teks-kaya p { margin: 0; }
+.teks-kaya ul, .teks-kaya ol { margin: 0; padding-left: 1.5em; }
+.teks-kaya ul { list-style: disc; }
+.teks-kaya ol { list-style: decimal; }
+.teks-kaya li + li { margin-top: .25em; }
+.teks-kaya strong, .teks-kaya b { font-weight: 700; }
+.teks-kaya em, .teks-kaya i { font-style: italic; }
+.teks-kaya u { text-decoration: underline; }
+.teks-kaya a { color: #1a81c2; text-decoration: underline; }
+.teks-kaya blockquote { border-left: 3px solid #8cc5dd; padding-left: 1em; color: #555; }
+.teks-kaya h2, .teks-kaya h3, .teks-kaya h4 { font-weight: 700; margin-top: 1em; }
+
+/* Editor di halaman pengelolaan (Tailwind mereset gaya daftar, jadi dikembalikan di sini) */
+.ck-editor__editable_inline { min-height: 160px; }
+.ck-content ul { list-style: disc; padding-left: 1.5em; }
+.ck-content ol { list-style: decimal; padding-left: 1.5em; }
+.ck-content a { color: #1a81c2; text-decoration: underline; }
+.ck.ck-editor { width: 100%; }
+
+/* Nomor HP dengan awalan +62 */
+.p-input-group { display: flex; align-items: stretch; width: 100%; }
+.p-input-group .p-input-prefix { display: flex; align-items: center; padding: 0 12px; border: 1px solid #d3dce8; border-right: 0; border-radius: var(--pd-radius-sm) 0 0 var(--pd-radius-sm); background: #eef2f7; color: var(--pd-text); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.p-input-group .p-input { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; flex: 1; min-width: 0; }

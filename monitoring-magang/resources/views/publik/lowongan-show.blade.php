@@ -29,15 +29,9 @@
         }
     }
 
-    $paragrafDeskripsi = collect(preg_split('/\r?\n+/', trim((string) ($v->content ?? ''))))
-        ->map(fn ($p) => trim($p))
-        ->filter()
-        ->values();
-
-    $poinKriteria = collect(preg_split('/\r?\n+/', trim((string) ($v->criteria ?? ''))))
-        ->map(fn ($p) => trim(preg_replace('/^(\d+[\.\)]\s*|[-•*]\s*)/', '', $p)))
-        ->filter()
-        ->values();
+    // Deskripsi & kriteria dapat berupa teks berformat dari editor (lihat App\Support\TeksKaya)
+    $adaDeskripsi = \App\Support\TeksKaya::polos($v->content ?? '') !== '';
+    $poinKriteria = \App\Support\TeksKaya::poin($v->criteria ?? '');
 @endphp
 
 @section('title', $v->title . ($portal ? ' | Monitoring PDLK' : ''))
@@ -230,11 +224,11 @@
                             </div>
                         </div>
                         <div class="space-y-4 font-body-md text-body-md text-on-surface-variant leading-relaxed text-justify">
-                            @forelse ($paragrafDeskripsi as $p)
-                                <p>{{ $p }}</p>
-                            @empty
+                            @if ($adaDeskripsi)
+                                {{ teks_kaya($v->content) }}
+                            @else
                                 <p class="text-on-surface-variant/70">Belum ada deskripsi rinci untuk lowongan ini.</p>
-                            @endforelse
+                            @endif
                         </div>
                     </div>
 
@@ -655,12 +649,12 @@
 
     <div class="p-card">
         <h2 class="p-card-title">Deskripsi</h2>
-        <div class="p-prose" style="margin-top:12px">{{ $v->content }}</div>
+        <div style="margin-top:12px">{{ teks_kaya($v->content) }}</div>
     </div>
 
     <div class="p-card">
         <h2 class="p-card-title">Kriteria Pendaftar</h2>
-        <div class="p-prose" style="margin-top:12px">{{ $v->criteria }}</div>
+        <div style="margin-top:12px">{{ teks_kaya($v->criteria) }}</div>
     </div>
 
     @include('partials.lampiran', ['lampiran' => $lampiran])

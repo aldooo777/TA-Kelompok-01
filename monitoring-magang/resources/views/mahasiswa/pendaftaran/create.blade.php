@@ -55,14 +55,19 @@
 
             <div class="p-field">
                 <label for="gpa">IPK <span class="p-required">*</span></label>
-                <input type="number" id="gpa" name="gpa" class="p-input" step="0.01" min="0" max="4" required
-                       value="{{ old('gpa') }}" placeholder="Contoh: 3.45">
+                <input type="text" id="gpa" name="gpa" class="p-input" inputmode="decimal" maxlength="4" autocomplete="off" required
+                       value="{{ old('gpa') }}" placeholder="Contoh: 3.45" data-ipk>
+                <p class="p-help">Ketik angkanya saja, titik muncul otomatis (345 → 3.45). Nilai 0.00 – 4.00; angka di atas 4.00 langsung ditolak.</p>
             </div>
 
             <div class="p-field">
                 <label for="phone">No. HP / WhatsApp <span class="p-required">*</span></label>
-                <input id="phone" name="phone" class="p-input" required value="{{ old('phone') }}" placeholder="081234567890">
-                <p class="p-help">Mitra dapat menghubungi Anda langsung melalui nomor ini.</p>
+                <div class="p-input-group">
+                    <span class="p-input-prefix">+62</span>
+                    <input id="phone" name="phone" class="p-input" type="tel" inputmode="numeric" autocomplete="tel-national" required
+                           value="{{ old('phone') }}" placeholder="81234567890" maxlength="16">
+                </div>
+                <p class="p-help">Tulis nomor tanpa angka 0 di depan, contoh: 81234567890. Mitra dapat menghubungi Anda melalui nomor ini.</p>
             </div>
 
             <div class="p-field p-span-2">
@@ -113,3 +118,53 @@
     </form>
 </div>
 @endsection
+
+
+@push('scripts')
+<script>
+// IPK: hanya angka 0.00 - 4.00, titik desimal ditambahkan otomatis (345 -> 3.45).
+// Angka yang membuat IPK lebih dari 4.00 langsung ditolak dan muncul pesan merah.
+document.querySelectorAll('input[data-ipk]').forEach(function (el) {
+  const pesan = document.createElement('p');
+  pesan.className = 'p-error';
+  pesan.hidden = true;
+  pesan.textContent = 'IPK tidak boleh lebih dari 4.00.';
+  el.after(pesan);
+  let timer;
+
+  function tampilkanTolak() {
+    pesan.hidden = false;
+    el.setAttribute('aria-invalid', 'true');
+    clearTimeout(timer);
+    timer = setTimeout(function () { pesan.hidden = true; el.removeAttribute('aria-invalid'); }, 3000);
+  }
+
+  function rapikan(teks) {
+    let angka = '', ditolak = false;
+    for (const c of String(teks).replace(',', '.').replace(/[^0-9]/g, '')) {
+      const calon = angka + c;
+      if (calon.length > 3) break;
+      const nilai = calon.length === 1 ? Number(calon) : Number(calon[0] + '.' + calon.slice(1));
+      if (nilai <= 4) angka = calon; else ditolak = true;
+    }
+    return { teks: angka.length <= 1 ? angka : angka[0] + '.' + angka.slice(1), ditolak: ditolak };
+  }
+
+  el.addEventListener('input', function () {
+    const h = rapikan(el.value);
+    el.value = h.teks;
+    if (h.ditolak) tampilkanTolak();
+  });
+  el.addEventListener('blur', function () {
+    if (el.value !== '') el.value = Number(el.value).toFixed(2);
+  });
+  if (el.form) {
+    el.form.addEventListener('submit', function (e) {
+      const n = Number(el.value);
+      if (el.value !== '' && (isNaN(n) || n < 0 || n > 4)) { e.preventDefault(); tampilkanTolak(); el.focus(); }
+    });
+  }
+  if (el.value !== '') el.value = rapikan(el.value).teks;
+});
+</script>
+@endpush

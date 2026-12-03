@@ -31,7 +31,7 @@
             </div>
             <div class="p-field p-span-2">
                 <label for="description">Petunjuk pengisian</label>
-                <textarea id="description" name="description" class="p-textarea" rows="3">{{ old('description', $kuesioner?->description) }}</textarea>
+                <textarea id="description" name="description" class="p-textarea" rows="3" data-editor>{{ old('description', $kuesioner?->description) }}</textarea>
             </div>
         </div>
         <div class="p-form-actions">

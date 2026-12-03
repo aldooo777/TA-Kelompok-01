@@ -29,13 +29,12 @@ class LoginController extends Controller
             );
 
             if (!($response['result'] ?? false)) {
-                $pesan = trim((string) ($response['error'] ?? ''));
-
-                return back()
-                    ->withErrors([
-                        'username' => $pesan !== '' ? $pesan : 'Username atau password salah.',
-                    ])
-                    ->withInput($request->only('username'));
+                // CIS hanya menjawab "Akun user tidak valid!", jadi periksa sendiri apakah username-nya ada.
+                return match ($cisService->usernameTerdaftar($request->username)) {
+                    true => $this->gagal($request, 'password', 'Kata sandi salah. Periksa kembali kata sandi CIS Anda.'),
+                    false => $this->gagal($request, 'username', 'Username "' . $request->username . '" tidak terdaftar di CIS. Periksa kembali username Anda.'),
+                    null => $this->gagal($request, 'password', trim((string) ($response['error'] ?? '')) ?: 'Username atau kata sandi salah.'),
+                };
             }
 
             $user = $response['user'];
@@ -45,27 +44,38 @@ class LoginController extends Controller
                 'cis_token' => $response['token'],
             ]);
 
-            return $this->selesaiLogin($request, $user);
+            $tujuan = $this->selesaiLogin($request, $user);
+
+            return $request->expectsJson() ? response()->json(['redirect' => $tujuan->getTargetUrl()]) : $tujuan;
 
         } catch (ConnectionException $e) {
             // Server CIS tidak terjangkau (biasanya hanya dapat diakses dari jaringan kampus).
             report($e);
 
-            return back()
-                ->withErrors([
-                    'username' => 'Server CIS (' . (parse_url((string) config('sdi.cis_api_url'), PHP_URL_HOST) ?: 'CIS')
-                        . ') tidak dapat dihubungi dari jaringan ini. Gunakan jaringan kampus IT Del atau VPN, lalu coba lagi.',
-                ])
-                ->withInput($request->only('username'));
+            return $this->gagal($request, null, 'Server CIS (' . (parse_url((string) config('sdi.cis_api_url'), PHP_URL_HOST) ?: 'CIS')
+                . ') tidak dapat dihubungi dari jaringan ini. Gunakan jaringan kampus IT Del atau VPN, lalu coba lagi.');
         } catch (\Throwable $e) {
             report($e);
 
-            return back()
-                ->withErrors([
-                    'username' => 'Login ke CIS gagal. Silakan coba lagi.',
-                ])
-                ->withInput($request->only('username'));
+            return $this->gagal($request, null, 'Login ke CIS gagal. Silakan coba lagi.');
         }
+    }
+
+    /**
+     * Login gagal. $kolom = isian yang salah ('username' / 'password'), null bila bukan salah isian.
+     * Form login mengirim lewat JavaScript (JSON) sehingga isian yang benar tetap ada di layar;
+     * tanpa JavaScript, halaman dimuat ulang seperti biasa.
+     */
+    private function gagal(Request $request, ?string $kolom, string $pesan)
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['kolom' => $kolom, 'pesan' => $pesan], 422);
+        }
+
+        $kembali = back()->withErrors([$kolom ?? 'username' => $pesan]);
+
+        // Username yang salah tidak ditampilkan lagi; selain itu username tetap terisi.
+        return $kolom === 'username' ? $kembali : $kembali->withInput($request->only('username'));
     }
 
     /**

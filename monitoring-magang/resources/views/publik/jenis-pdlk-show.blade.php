@@ -20,16 +20,10 @@
     $ikonSekarang = $ikonJenis($jenis->slug);
 
     // Pisahkan deskripsi menjadi paragraf berdasarkan baris baru
-    $paragrafDeskripsi = collect(preg_split('/\r?\n+/', trim((string) ($jenis->description ?? ''))))
-        ->map(fn ($p) => trim($p))
-        ->filter()
-        ->values();
+    $adaDeskripsi = \App\Support\TeksKaya::polos($jenis->description ?? '') !== '';
 
     // Pisahkan tujuan (objectives) menjadi poin per baris (hapus prefix nomor/strip bila ada)
-    $poinTujuan = collect(preg_split('/\r?\n+/', trim((string) ($jenis->objectives ?? ''))))
-        ->map(fn ($p) => trim(preg_replace('/^(\d+[\.\)]\s*|[-•*]\s*)/', '', $p)))
-        ->filter()
-        ->values();
+    $poinTujuan = \App\Support\TeksKaya::poin($jenis->objectives ?? '');
 
     // Navigasi program sebelumnya & berikutnya
     $idxSekarang = $semuaJenis->search(fn ($item) => $item->id === $jenis->id);
@@ -142,10 +136,8 @@
                         </div>
 
                         <div class="space-y-4 font-body-md text-body-md text-on-surface leading-relaxed text-justify">
-                            @if ($paragrafDeskripsi->isNotEmpty())
-                                @foreach ($paragrafDeskripsi as $p)
-                                    <p>{{ $p }}</p>
-                                @endforeach
+                            @if ($adaDeskripsi)
+                                {{ teks_kaya($jenis->description) }}
                             @elseif ($jenis->summary)
                                 <p>{{ $jenis->summary }}</p>
                             @else

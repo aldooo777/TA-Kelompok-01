@@ -66,23 +66,30 @@ class PendaftaranController extends Controller
             return $redirect;
         }
 
+        // Nomor HP ditulis setelah awalan +62. Bila tetap diketik 08…, 62… atau +62…, awalannya dibuang.
+        $request->merge([
+            'phone' => self::nomorTanpaAwalan($request->input('phone')),
+            'gpa' => str_replace(',', '.', trim((string) $request->input('gpa'))), // 3,45 -> 3.45
+        ]);
+
         $data = $request->validate([
             'nim' => ['required', 'string', 'max:30'],
             'study_program_id' => ['required', 'exists:study_programs,id'],
             'semester' => ['required', 'integer', 'min:1', 'max:14'],
-            'gpa' => ['required', 'numeric', 'min:0', 'max:4'],
-            'phone' => ['required', 'string', 'regex:/^(\+62|62|0)8[0-9]{7,12}$/'],
+            'gpa' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:4'],
+            'phone' => ['required', 'string', 'regex:/^8[0-9]{7,12}$/'],
             'email' => ['required', 'email', 'max:150'],
             'dokumen' => ['required', 'file', 'mimes:pdf', 'max:10240'],
             'tambahan' => ['nullable', 'array'],
             'tambahan.*' => ['nullable', 'string', 'max:2000'],
             'persetujuan' => ['accepted'],
         ], [
-            'phone.regex' => 'Nomor HP tidak valid. Contoh: 081234567890.',
+            'phone.regex' => 'Nomor HP tidak valid. Tulis setelah +62 tanpa angka 0, contoh: 81234567890.',
             'dokumen.mimes' => 'Dokumen harus berupa satu file PDF.',
             'dokumen.max' => 'Ukuran dokumen maksimal 10 MB.',
             'persetujuan.accepted' => 'Centang pernyataan bahwa data yang diisi sudah benar.',
             'gpa.max' => 'IPK maksimal 4.00.',
+            'gpa.decimal' => 'IPK ditulis dengan paling banyak dua angka di belakang titik, contoh: 3.45.',
         ]);
 
         // NIM harus milik akun yang sedang login (dicek ke CIS).
@@ -118,7 +125,7 @@ class PendaftaranController extends Controller
             'study_program_id' => $data['study_program_id'],
             'semester' => $data['semester'],
             'gpa' => $data['gpa'],
-            'phone' => $data['phone'],
+            'phone' => '+62' . $data['phone'],
             'email' => $data['email'],
             'document_path' => $file->store("pendaftaran/{$lowongan->id}", 'local'),
             'document_original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
@@ -134,12 +141,26 @@ class PendaftaranController extends Controller
             ->with('success', 'Pendaftaran berhasil dikirim. Status awal: Terdaftar.');
     }
 
+    /** "0812-3456 7890", "62812…" atau "+62812…" menjadi "81234567890". */
+    public static function nomorTanpaAwalan(?string $nomor): string
+    {
+        $angka = preg_replace('/\D+/', '', (string) $nomor);
+
+        if (str_starts_with($angka, '62')) {
+            $angka = substr($angka, 2);
+        } elseif (str_starts_with($angka, '0')) {
+            $angka = substr($angka, 1);
+        }
+
+        return $angka;
+    }
+
     /** Setelah mendaftar, mahasiswa diarahkan ke halaman status pendaftaran (PB-07, Sprint 1). */
     private function halamanSetelahDaftar(): string
     {
         return route('mahasiswa.pendaftaran.index');
     }
-    
+
     public function dokumen(int $id)
     {
         $user = Peran::user();

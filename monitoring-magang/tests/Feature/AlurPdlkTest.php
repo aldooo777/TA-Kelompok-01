@@ -200,6 +200,7 @@ class AlurPdlkTest extends TestCase
             'activity_type_id' => $this->id("SELECT id FROM activity_types WHERE slug = 'magang'"),
             'criteria' => 'Kriteria',
             'registration_type' => 'internal',
+            'period_id' => Sql::insert('periods', ['name' => 'Genap 2026', 'academic_year' => '2025/2026', 'semester' => 'genap', 'start_date' => '2026-02-01', 'end_date' => '2026-06-30']),
             'terbit' => 1,
             'field_tambahan' => [['label' => 'Link GitHub', 'field_type' => 'url'], ['label' => '', 'field_type' => 'text']],
         ])->assertRedirect('/kelola/lowongan');
@@ -305,6 +306,7 @@ class AlurPdlkTest extends TestCase
         $this->assertSame('registered', $app->status);
         $this->assertSame('Aldo Uji', $app->name);
         $this->assertSame(['Link GitHub' => 'https://github.com/aldo'], json_decode($app->additional_answers, true));
+        $this->assertSame('+6281234567890', $app->phone); // 0812… disimpan dengan awalan +62
         $this->assertSame($mhs, (int) $app->created_by);
         $this->assertSame('11324001', Sql::value('SELECT nim FROM users WHERE id = ?', [$mhs]));
 
@@ -714,6 +716,7 @@ class AlurPdlkTest extends TestCase
         $this->get("/kelola/lowongan/$vId/edit")->assertOk()->assertSee('Deskripsi kegiatan');
         $this->put("/kelola/lowongan/$vId", ['title' => 'Magang Backend Ubah', 'content' => 'Desk baru', 'nama_mitra' => 'PT Mitra Uji',
             'activity_type_id' => $this->id("SELECT id FROM activity_types WHERE slug = 'magang'"), 'criteria' => 'K', 'registration_type' => 'internal',
+            'period_id' => Sql::insert('periods', ['name' => 'Genap 2026', 'academic_year' => '2025/2026', 'semester' => 'genap', 'start_date' => '2026-02-01', 'end_date' => '2026-06-30']),
             'terbit' => 1, 'cover' => UploadedFile::fake()->image('p.jpg')])->assertRedirect('/kelola/lowongan');
         $this->assertSame('Desk baru', Sql::value('SELECT description FROM vacancies WHERE id = ?', [$vId]));
         $this->assertNotNull(Sql::value('SELECT poster_image FROM vacancies WHERE id = ?', [$vId]));
@@ -802,5 +805,141 @@ class AlurPdlkTest extends TestCase
             'dokumen' => UploadedFile::fake()->create('salah.docx', 50),
         ])->assertSessionHasErrors('dokumen');
         $this->assertNull(session('unggahan_sementara'));
+    }
+
+    public function test_teks_berformat_dibersihkan_dan_tampil_rapi(): void
+    {
+        config(['pdlk.sprint' => 3]);
+        $this->sebagai('Pegawai', ['upt_staff' => null]);
+        $jenis = $this->id("SELECT id FROM activity_types WHERE slug = 'magang'");
+        $periode = Sql::insert('periods', ['name' => 'Genap 2026', 'academic_year' => '2025/2026', 'semester' => 'genap', 'start_date' => '2026-02-01', 'end_date' => '2026-06-30']);
+
+        // Editor kosong dianggap belum diisi
+        $this->post('/kelola/lowongan', [
+            'title' => 'Magang Kosong', 'content' => '<p>&nbsp;</p>', 'criteria' => '<p></p>',
+            'nama_mitra' => 'PT Format', 'activity_type_id' => $jenis, 'registration_type' => 'internal', 'period_id' => $periode,
+        ])->assertSessionHasErrors(['content', 'criteria']);
+
+        // Periode wajib dipilih
+        $this->post('/kelola/lowongan', [
+            'title' => 'Magang Tanpa Periode', 'content' => 'Isi', 'criteria' => 'Isi',
+            'nama_mitra' => 'PT Format', 'activity_type_id' => $jenis, 'registration_type' => 'internal',
+        ])->assertSessionHasErrors(['period_id' => 'Periode wajib dipilih.']);
+
+        $this->post('/kelola/lowongan', [
+            'title' => 'Magang Format',
+            'content' => '<p><strong>Tebal</strong> dan <em>miring</em><script>alert(1)</script>'
+                . '<a href="javascript:alert(1)" onclick="x()">jahat</a> <a href="https://del.ac.id">IT Del</a></p>'
+                . '<div style="color:red"><span>dibuka</span></div><iframe src="https://x.test"></iframe>',
+            'criteria' => '<ul><li>IPK minimal <strong>3.00</strong></li><li>Semester 5 ke atas</li></ul>',
+            'nama_mitra' => 'PT Format', 'activity_type_id' => $jenis, 'registration_type' => 'internal', 'period_id' => $periode, 'terbit' => 1,
+        ])->assertRedirect('/kelola/lowongan');
+
+        $v = Sql::one("SELECT * FROM vacancies WHERE title = 'Magang Format'");
+        $this->assertStringContainsString('<strong>Tebal</strong>', $v->description);
+        $this->assertStringContainsString('<a href="https://del.ac.id" target="_blank" rel="noopener noreferrer">IT Del</a>', $v->description);
+        foreach (['<script', 'alert(1)', 'onclick', 'javascript:', '<iframe', 'style=', '<div', '<span'] as $bahaya) {
+            $this->assertStringNotContainsString($bahaya, $v->description);
+        }
+        $this->assertStringContainsString('dibuka', $v->description);
+
+        // Halaman publik: format tampil, kriteria menjadi dua poin
+        $this->get("/lowongan/{$v->slug}")->assertOk()
+            ->assertSee('<strong>Tebal</strong>', false)
+            ->assertSee('IPK minimal <strong>3.00</strong>', false)
+            ->assertSee('Semester 5 ke atas')
+            ->assertDontSee('&lt;strong&gt;', false);
+
+        // Teks lama (polos, per baris) tetap tampil per paragraf / poin
+        [, $slug] = $this->lowongan(['description' => "Baris satu\nBaris <dua>", 'criteria' => "- IPK 3.00\n- Semester 5"]);
+        $this->get("/lowongan/$slug")->assertOk()->assertSee('<p>Baris satu</p>', false)->assertSee('Baris &lt;dua&gt;', false)
+            ->assertSee('IPK 3.00')->assertDontSee('- IPK 3.00');
+
+        // Ringkasan di daftar memakai teks tanpa tag
+        $this->assertSame('Tebal dan miring', \Illuminate\Support\Str::limit(\App\Support\TeksKaya::polos('<p><strong>Tebal</strong> dan <em>miring</em></p>'), 100));
+        $this->get('/kelola/lowongan/' . $v->id . '/edit')->assertOk()->assertSee('data-editor', false);
+    }
+
+    public function test_nomor_hp_pendaftaran_memakai_awalan_62(): void
+    {
+        $this->assertSame('81234567890', \App\Http\Controllers\Mahasiswa\PendaftaranController::nomorTanpaAwalan('0812-3456-7890'));
+        $this->assertSame('81234567890', \App\Http\Controllers\Mahasiswa\PendaftaranController::nomorTanpaAwalan('+62 812 3456 7890'));
+        $this->assertSame('81234567890', \App\Http\Controllers\Mahasiswa\PendaftaranController::nomorTanpaAwalan('81234567890'));
+
+        [, $slug] = $this->lowongan();
+        $prodi = $this->prodi('D3TI');
+        $this->cisPalsu('11324012', 'mhs12@students.del.ac.id');
+        $this->sebagai('Mahasiswa', [], ['email' => 'mhs12@students.del.ac.id']);
+        $this->get("/lowongan/$slug/daftar")->assertOk()->assertSee('+62');
+
+        $data = ['nim' => '11324012', 'study_program_id' => $prodi, 'semester' => 5, 'gpa' => '3.50',
+            'email' => 'mhs12@students.del.ac.id', 'persetujuan' => 1];
+        $pdf = fn () => UploadedFile::fake()->create('berkas.pdf', 100, 'application/pdf');
+
+        $this->post("/lowongan/$slug/daftar", $data + ['phone' => '12345', 'dokumen' => $pdf()])->assertSessionHasErrors('phone');
+        $this->post("/lowongan/$slug/daftar", $data + ['phone' => '812 3456 7891', 'dokumen' => $pdf()])->assertRedirect('/pendaftaran-saya');
+        $this->assertSame('+6281234567891', Sql::value('SELECT phone FROM applications WHERE nim = ?', ['11324012']));
+    }
+
+        public function test_cari_nama_mahasiswa_dibatasi_prodi_koordinator(): void
+    {
+        $ti = $this->prodi('D3TI');
+        $cis = Mockery::mock(CisService::class);
+        $cis->shouldReceive('cariMahasiswa')->andReturn([
+            ['nim' => '11324001', 'nama' => 'Aldo Steven', 'user_name' => 'if324001', 'email' => 'a@x', 'prodi' => 'DIII Teknologi Informasi'],
+            ['nim' => '11424002', 'nama' => 'Aldo Lain', 'user_name' => 'tk424002', 'email' => 'b@x', 'prodi' => 'DIII Teknologi Komputer'],
+        ]);
+        $this->app->instance(CisService::class, $cis);
+        Sql::insert('pdlk_participants', ['nim' => '11324001', 'name' => 'Aldo Steven', 'study_program_id' => $ti, 'source' => 'manual']);
+
+        // Koordinator PDLK D3TI hanya mendapat mahasiswa D3TI
+        $this->sebagai('Dosen', ['pdlk_coordinator' => $ti]);
+        $this->get('/peserta-pdlk/tambah')->assertOk()->assertSee('data-cari', false);
+        $this->getJson('/peserta-pdlk/cari-mahasiswa?q=aldo')->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.nim', '11324001')
+            ->assertJsonPath('0.prodi_id', $ti)
+            ->assertJsonPath('0.sudah_aktif', true);
+
+        // Staf UPT mendapat semua prodi; Kaprodi tidak boleh memakai pencarian
+        $this->sebagai('Pegawai', ['upt_staff' => null]);
+        $this->getJson('/peserta-pdlk/cari-mahasiswa?q=aldo')->assertOk()->assertJsonCount(2);
+        $this->sebagai('Dosen', ['program_head' => $ti]);
+        $this->getJson('/peserta-pdlk/cari-mahasiswa?q=aldo')->assertForbidden();
+    }
+
+        public function test_login_memberi_tahu_kolom_yang_salah(): void
+    {
+        $cis = Mockery::mock(CisService::class);
+        $cis->shouldReceive('login')->andReturnUsing(fn ($u, $p) => $u === 'if324032' && $p === 'benar'
+            ? ['result' => true, 'token' => 't', 'user' => ['user_id' => 9, 'username' => 'if324032', 'email' => 'if324032@students.del.ac.id', 'role' => 'Mahasiswa']]
+            : ['result' => false, 'error' => 'Akun user tidak valid!']);
+        $cis->shouldReceive('usernameTerdaftar')->andReturnUsing(fn ($u) => match ($u) { 'if324032' => true, 'cisgangguan' => null, default => false });
+        $this->app->instance(CisService::class, $cis);
+        $json = ['Accept' => 'application/json'];
+
+        // Kata sandi salah -> kolom password
+        $this->post('/login', ['username' => 'if324032', 'password' => 'salah'], $json)->assertStatus(422)
+            ->assertExactJson(['kolom' => 'password', 'pesan' => 'Kata sandi salah. Periksa kembali kata sandi CIS Anda.']);
+        // Username salah -> kolom username
+        $this->post('/login', ['username' => 'if999999', 'password' => 'apa'], $json)->assertStatus(422)
+            ->assertJsonPath('kolom', 'username')
+            ->assertJsonPath('pesan', 'Username "if999999" tidak terdaftar di CIS. Periksa kembali username Anda.');
+        // CIS tidak bisa diperiksa -> pesan dari CIS, kata sandi dikosongkan
+        $this->post('/login', ['username' => 'cisgangguan', 'password' => 'apa'], $json)->assertStatus(422)
+            ->assertExactJson(['kolom' => 'password', 'pesan' => 'Akun user tidak valid!']);
+        // Isian kosong -> validasi biasa
+        $this->post('/login', ['username' => 'if324032'], $json)->assertStatus(422)->assertJsonValidationErrors('password');
+
+        // Tanpa JavaScript: username salah tidak dikembalikan, kata sandi salah tetap menyimpan username
+        $this->from('/login')->post('/login', ['username' => 'if999999', 'password' => 'apa'])
+            ->assertRedirect('/login')->assertSessionHasErrors('username')->assertSessionMissing('_old_input');
+        $this->from('/login')->post('/login', ['username' => 'if324032', 'password' => 'salah'])
+            ->assertRedirect('/login')->assertSessionHasErrors('password')->assertSessionHasInput('username', 'if324032');
+
+        // Berhasil -> JSON berisi alamat tujuan
+        $this->post('/login', ['username' => 'if324032', 'password' => 'benar'], $json)->assertOk()
+            ->assertJsonPath('redirect', url('/dashboard'));
+        $this->assertTrue(session()->has('cis_user'));
     }
 }

@@ -83,6 +83,22 @@ if (!function_exists('lowongan_dibuka')) {
 if (!function_exists('ringkas')) {
     function ringkas(?string $teks, int $panjang = 160): string
     {
-        return \Illuminate\Support\Str::limit(strip_tags((string) $teks), $panjang);
+        return \Illuminate\Support\Str::limit(\App\Support\TeksKaya::polos($teks), $panjang);
+    }
+}
+
+if (!function_exists('teks_kaya')) {
+    /** Tampilkan teks dari editor (atau teks polos lama) dengan aman. */
+    function teks_kaya(?string $teks): \Illuminate\Support\HtmlString
+    {
+        return \App\Support\TeksKaya::html($teks);
+    }
+}
+
+if (!function_exists('teks_inline')) {
+    /** Seperti teks_kaya(), tetapi aman diletakkan di dalam <p> atau <span>. */
+    function teks_inline(?string $teks): \Illuminate\Support\HtmlString
+    {
+        return \App\Support\TeksKaya::inline($teks);
     }
 }

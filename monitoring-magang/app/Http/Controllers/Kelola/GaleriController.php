@@ -80,9 +80,11 @@ class GaleriController extends Controller
 
     private function validasi(Request $request, ?object $galeri = null): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, ['description']);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'event_date' => ['nullable', 'date'],
             'status' => ['required', Rule::in(['draft', 'published'])],
             'cover' => ['nullable', 'image', 'max:4096'],

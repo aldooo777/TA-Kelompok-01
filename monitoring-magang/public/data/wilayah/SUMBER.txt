@@ -1,0 +1,4 @@
+Data wilayah administratif Indonesia (provinsi, kabupaten/kota, kecamatan, desa/kelurahan)
+Sumber: paket idn-area-data 4.0.1 (https://github.com/fityannugroho/idn-area-data),
+lisensi data: Open Database License (ODbL) 1.0.
+Format: provinsi.json = [{k: kode, n: nama}], <kode>.json = [{k, n, kec: [{n, desa: ["D<nama desa>" | "K<nama kelurahan>"]}]}]

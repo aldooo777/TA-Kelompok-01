@@ -129,7 +129,7 @@
                                         </h3>
                                         @if ($g->description)
                                             <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed m-0">
-                                                {{ $g->description }}
+                                                {{ teks_inline($g->description) }}
                                             </p>
                                         @endif
                                     </div>

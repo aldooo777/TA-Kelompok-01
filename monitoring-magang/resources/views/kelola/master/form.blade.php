@@ -21,7 +21,7 @@
             @foreach ($def['fields'] as $kolom => $f)
                 @php
                     $nilai = old($kolom, $row->$kolom ?? null);
-                    $lebar = in_array($f['type'], ['textarea', 'image'], true) ? 'p-span-2' : '';
+                    $lebar = in_array($f['type'], ['textarea', 'image', 'alamat'], true) ? 'p-span-2' : '';
                 @endphp
                 <div class="p-field {{ $lebar }}">
                     <label for="{{ $kolom }}">
@@ -31,7 +31,10 @@
 
                     @switch($f['type'])
                         @case('textarea')
-                            <textarea id="{{ $kolom }}" name="{{ $kolom }}" class="p-textarea" rows="5">{{ $nilai }}</textarea>
+                            <textarea id="{{ $kolom }}" name="{{ $kolom }}" class="p-textarea" rows="5" @if ($f['rich'] ?? false) data-editor @endif>{{ $nilai }}</textarea>
+                            @break
+                        @case('alamat')
+                            @include('partials.alamat-wilayah', ['nama' => $kolom, 'nilai' => $nilai])
                             @break
                         @case('enum')
                             <select id="{{ $kolom }}" name="{{ $kolom }}" class="p-select">

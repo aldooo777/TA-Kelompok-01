@@ -122,10 +122,12 @@ class KuesionerController extends Controller
 
     private function validasi(Request $request): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, ['description']);
+
         return $request->validate([
             'type' => ['required', Rule::in(array_keys(Label::MONEV_TYPE))],
             'title' => ['required', 'string', 'max:200'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:10000'],
         ], [], ['type' => 'jenis monev', 'title' => 'judul']);
     }
 }

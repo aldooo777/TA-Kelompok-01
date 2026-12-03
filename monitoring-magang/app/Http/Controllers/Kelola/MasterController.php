@@ -93,6 +93,8 @@ class MasterController extends Controller
 
     private function data(Request $request, array $def, ?object $row = null): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, array_keys(array_filter($def['fields'], fn ($f) => $f['rich'] ?? false)));
+
         $rules = [];
         foreach ($def['fields'] as $kolom => $f) {
             if ($f['readonly'] ?? false) {

@@ -83,6 +83,32 @@ class CisService
     }
 
     /**
+     * Apakah username terdaftar di CIS (mahasiswa, dosen, atau pegawai)?
+     * true = ada, false = tidak ada, null = tidak dapat diperiksa (mis. CIS gangguan).
+     * Dipakai setelah login gagal untuk memberi tahu kolom mana yang salah.
+     */
+    public function usernameTerdaftar(string $username): ?bool
+    {
+        $u = mb_strtolower(trim($username));
+
+        try {
+            foreach ([['/library-api/mahasiswa', 'data.mahasiswa'], ['/library-api/dosen', 'data.dosen'], ['/library-api/pegawai', 'data.pegawai']] as [$path, $kunci]) {
+                foreach ($this->ambilDaftar($path, ['username' => $username], $kunci) as $d) {
+                    if (mb_strtolower((string) ($d['user_name'] ?? $d['username'] ?? '')) === $u) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * Mencari dosen di CIS berdasarkan nama lengkap atau username.
      */
     public function cariDosen(string $kata): array

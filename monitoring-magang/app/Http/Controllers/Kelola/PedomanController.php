@@ -87,11 +87,13 @@ class PedomanController extends Controller
 
     private function validasi(Request $request, ?object $pedoman = null): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, ['description']);
+
         $fileRule = $pedoman ? ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'] : ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'];
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:10000'],
             'document_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'display_order' => ['nullable', 'integer', 'min:0'],
             'file' => $fileRule,

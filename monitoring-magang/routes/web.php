@@ -139,6 +139,7 @@ Route::middleware('cis.auth')->group(function () {
 
     Route::middleware(['sprint:2', 'peran:upt_staff,pdlk_coordinator'])->group(function () {
         Route::get('/peserta-pdlk/tambah', [PesertaPdlkController::class, 'create'])->name('peserta.create');
+        Route::get('/peserta-pdlk/cari-mahasiswa', [PesertaPdlkController::class, 'cariMahasiswa'])->name('peserta.cari-mahasiswa');
         Route::post('/peserta-pdlk', [PesertaPdlkController::class, 'store'])->name('peserta.store');
         Route::get('/peserta-pdlk/{id}/ubah', [PesertaPdlkController::class, 'edit'])->whereNumber('id')->name('peserta.edit');
         Route::put('/peserta-pdlk/{id}', [PesertaPdlkController::class, 'update'])->whereNumber('id')->name('peserta.update');

@@ -15,7 +15,7 @@
 
     <div class="p-card">
         <h2 class="p-card-title">{{ $jadwal->title }}</h2>
-        @if ($jadwal->description)<p class="p-card-subtitle p-prose">{{ $jadwal->description }}</p>@endif
+        @if ($jadwal->description)<div class="p-card-subtitle">{{ teks_kaya($jadwal->description) }}</div>@endif
         <dl class="p-dl" style="margin-top:12px">
             <dt>Mahasiswa</dt><dd>{{ $peserta->name }} ({{ $peserta->nim }})</dd>
             <dt>Kegiatan</dt><dd>{{ $peserta->activity_name }} · {{ $peserta->partner_name }}</dd>

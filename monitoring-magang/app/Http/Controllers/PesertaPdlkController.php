@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\CisService;
 use App\Services\ParticipantService;
 use App\Support\Label;
 use App\Support\Peran;
+use App\Support\Prodi;
 use App\Support\Query;
 use App\Support\Sql;
 use Illuminate\Http\Request;
@@ -62,6 +64,48 @@ class PesertaPdlkController extends Controller
             'bolehUbahStatus' => Peran::aktif() === 'upt_staff',
             'bolehUbah' => in_array(Peran::aktif(), ['upt_staff', 'pdlk_coordinator'], true),
         ]);
+    }
+
+    /**
+     * Cari mahasiswa di CIS berdasarkan nama (atau NIM/username) untuk mengisi form otomatis.
+     * Koordinator PDLK prodi hanya mendapat mahasiswa dari program studinya.
+     */
+    public function cariMahasiswa(Request $request, CisService $cis)
+    {
+        $kata = trim((string) $request->query('q'));
+
+        if (mb_strlen($kata) < 3) {
+            return response()->json([]);
+        }
+
+        try {
+            $hasil = $cis->cariMahasiswa($kata);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['pesan' => 'Data mahasiswa di CIS tidak dapat diakses. Coba lagi beberapa saat.'], 503);
+        }
+
+        $cakupan = Peran::cakupanProdi(); // null = semua prodi (Staf UPT)
+
+        $data = collect($hasil)
+            ->map(fn ($m) => [
+                'nim' => (string) $m['nim'],
+                'nama' => (string) $m['nama'],
+                'prodi_id' => Prodi::dariTeksCis($m['prodi'] ?? null),
+                'prodi' => (string) ($m['prodi'] ?? ''),
+            ])
+            ->filter(fn ($m) => $m['nim'] !== '' && ($cakupan === null || in_array($m['prodi_id'], $cakupan, true)))
+            ->values();
+
+        // Tandai yang sudah tercatat aktif agar tidak diinput dua kali
+        $aktif = $data->isEmpty() ? collect() : Sql::all(
+            "SELECT DISTINCT nim FROM pdlk_participants WHERE status = 'active' AND is_active AND nim IN ("
+            . implode(',', array_fill(0, $data->count(), '?')) . ')',
+            $data->pluck('nim')->all()
+        )->pluck('nim');
+
+        return response()->json($data->map(fn ($m) => $m + ['sudah_aktif' => $aktif->contains($m['nim'])])->all());
     }
 
     public function create()

@@ -37,7 +37,7 @@
                 </div>
                 <div class="p-field p-span-2">
                     <label for="description">Deskripsi</label>
-                    <textarea id="description" name="description" class="p-textarea" rows="4">{{ old('description', $galeri->description ?? '') }}</textarea>
+                    <textarea id="description" name="description" class="p-textarea" rows="4" data-editor>{{ old('description', $galeri->description ?? '') }}</textarea>
                 </div>
                 <div class="p-field">
                     <label for="cover">Foto sampul</label>

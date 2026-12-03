@@ -104,15 +104,17 @@ class LowonganController extends Controller
     /** @return array kolom tabel vacancies */
     private function validasi(Request $request, ?object $lowongan = null): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, ['content', 'criteria']);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'content' => ['required', 'string', 'max:10000'],
+            'content' => ['required', 'string', 'max:20000'],
             'nama_mitra' => ['required', 'string', 'max:200'],
             'activity_type_id' => ['required', 'exists:activity_types,id'],
-            'period_id' => ['nullable', 'exists:periods,id'],
+            'period_id' => ['required', 'exists:periods,id'],
             'position' => ['nullable', 'string', 'max:150'],
             'location' => ['nullable', 'string', 'max:150'],
-            'criteria' => ['required', 'string', 'max:10000'],
+            'criteria' => ['required', 'string', 'max:20000'],
             'quota' => ['nullable', 'integer', 'min:1', 'max:10000'],
             'registration_type' => ['required', Rule::in(array_keys(Label::REGISTRATION_TYPE))],
             'external_url' => ['nullable', 'required_if:registration_type,external', 'url', 'max:255'],
@@ -125,6 +127,7 @@ class LowonganController extends Controller
         ], [
             'registration_deadline.after_or_equal' => 'Batas pendaftaran tidak boleh sebelum tanggal buka.',
             'nama_mitra.required' => 'Nama mitra wajib diisi.',
+            'period_id.required' => 'Periode wajib dipilih.',
             'external_url.required_if' => 'Tautan pendaftaran mitra wajib diisi untuk pendaftaran eksternal.',
         ]);
 

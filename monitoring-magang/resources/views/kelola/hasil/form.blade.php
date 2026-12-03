@@ -54,7 +54,7 @@
                 </div>
                 <div class="p-field p-span-2">
                     <label for="content">Keterangan</label>
-                    <textarea id="content" name="content" class="p-textarea" rows="4" placeholder="Contoh: Mahasiswa yang lulus akan dihubungi langsung oleh mitra.">{{ old('content', $hasil?->content) }}</textarea>
+                    <textarea id="content" name="content" class="p-textarea" rows="4" data-editor placeholder="Contoh: Mahasiswa yang lulus akan dihubungi langsung oleh mitra.">{{ old('content', $hasil?->content) }}</textarea>
                 </div>
                 <div class="p-field p-span-2">
                     <label for="lampiran_pdf">Lampiran daftar nama <span class="p-optional">(PDF, maks. 10 MB)</span></label>

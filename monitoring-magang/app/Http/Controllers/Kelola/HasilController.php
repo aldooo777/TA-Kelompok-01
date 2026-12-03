@@ -141,9 +141,11 @@ class HasilController extends Controller
 
     private function validasi(Request $request, ?int $id = null): array
     {
+        \App\Support\TeksKaya::rapikanRequest($request, ['content']);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
-            'content' => ['nullable', 'string', 'max:10000'],
+            'content' => ['nullable', 'string', 'max:20000'],
             'vacancy_id' => ['nullable', 'exists:vacancies,id', Rule::unique('selection_results', 'vacancy_id')->ignore($id)],
             'lampiran_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
             'items' => ['nullable', 'array', 'max:500'],

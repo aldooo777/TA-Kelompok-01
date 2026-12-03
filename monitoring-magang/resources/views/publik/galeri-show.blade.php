@@ -89,7 +89,7 @@
                     <div class="flex flex-col gap-space-xs">
                         <span class="font-label-lg text-label-lg text-primary tracking-wide">Ringkasan Dokumentasi Kegiatan</span>
                         <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed text-justify m-0">
-                            {{ $galeri->description }}
+                            {{ teks_inline($galeri->description) }}
                         </p>
                     </div>
                 </div>

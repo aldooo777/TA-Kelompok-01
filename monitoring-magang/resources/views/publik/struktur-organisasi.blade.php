@@ -331,7 +331,7 @@
                                     <i class="bi bi-shield-check text-[22px]"></i>
                                 </div>
                                 <div class="font-body-md text-body-md text-[#434651] leading-relaxed">
-                                    {!! nl2br(e($utama->description ?? 'Pimpinan UPT yang bertanggung jawab atas terlaksananya kegiatan pada UPT PP-ESTEM dalam mencapai visi, misi, dan tujuannya.')) !!}
+                                    {{ teks_inline($utama->description ?? 'Pimpinan UPT yang bertanggung jawab atas terlaksananya kegiatan pada UPT PP-ESTEM dalam mencapai visi, misi, dan tujuannya.') }}
                                 </div>
                             </div>
                         </div>
@@ -368,7 +368,7 @@
                                 </div>
                                 <div class="p-6 bg-white flex-1">
                                     <p class="font-body-md text-body-md text-[#434651] leading-relaxed">
-                                        {!! nl2br(e($s->description ?? '-')) !!}
+                                        {{ teks_inline($s->description ?? '-') }}
                                     </p>
                                 </div>
                             </div>

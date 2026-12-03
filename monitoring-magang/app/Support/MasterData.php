@@ -7,6 +7,7 @@ namespace App\Support;
  * di database (database/sql/skema_pdlk.sql) ke form dan tabel daftar.
  *
  * Tipe field: text, textarea, number, date, url, enum, image.
+ * 'rich' => true pada textarea: memakai editor teks berformat (CKEditor).
  */
 class MasterData
 {
@@ -47,9 +48,9 @@ class MasterData
                     'name' => ['label' => 'Nama', 'type' => 'text', 'required' => true, 'max' => 100],
                     'slug' => ['label' => 'Slug (untuk URL)', 'type' => 'text', 'required' => true, 'unique' => true, 'max' => 50, 'help' => 'Huruf kecil dan tanda hubung, mis. kerja-praktik'],
                     'summary' => ['label' => 'Ringkasan', 'type' => 'text', 'max' => 255],
-                    'description' => ['label' => 'Deskripsi', 'type' => 'textarea'],
+                    'description' => ['label' => 'Deskripsi', 'type' => 'textarea', 'rich' => true],
                     'duration_text' => ['label' => 'Durasi', 'type' => 'text', 'max' => 100, 'help' => 'Contoh: 1 semester (± 4–6 bulan)'],
-                    'objectives' => ['label' => 'Tujuan', 'type' => 'textarea'],
+                    'objectives' => ['label' => 'Tujuan', 'type' => 'textarea', 'rich' => true, 'help' => 'Gunakan daftar berpoin agar setiap tujuan tampil sebagai satu poin.'],
                     'icon' => ['label' => 'Ikon (emoji)', 'type' => 'text', 'max' => 50, 'help' => 'Contoh: 💼'],
                     'image' => ['label' => 'Gambar', 'type' => 'image', 'folder' => 'jenis-kegiatan'],
                     'display_order' => ['label' => 'Urutan tampil', 'type' => 'number', 'min' => 0],
@@ -64,7 +65,7 @@ class MasterData
                 'fields' => [
                     'name' => ['label' => 'Nama mitra', 'type' => 'text', 'required' => true, 'unique' => true, 'max' => 200],
                     'field' => ['label' => 'Bidang usaha', 'type' => 'text', 'max' => 150],
-                    'address' => ['label' => 'Alamat', 'type' => 'text', 'max' => 255],
+                    'address' => ['label' => 'Alamat', 'type' => 'alamat', 'max' => 255],
                     'website' => ['label' => 'Website', 'type' => 'url', 'max' => 255],
                     'pic_name' => ['label' => 'Nama PIC', 'type' => 'text', 'max' => 150],
                     'pic_contact' => ['label' => 'Kontak PIC', 'type' => 'text', 'max' => 100],
@@ -81,7 +82,7 @@ class MasterData
                 'fields' => [
                     'position_name' => ['label' => 'Jabatan', 'type' => 'text', 'required' => true, 'max' => 150],
                     'officer_name' => ['label' => 'Nama pejabat', 'type' => 'text', 'max' => 150],
-                    'description' => ['label' => 'Tugas / deskripsi', 'type' => 'textarea'],
+                    'description' => ['label' => 'Tugas / deskripsi', 'type' => 'textarea', 'rich' => true],
                     'display_order' => ['label' => 'Urutan tampil', 'type' => 'number', 'min' => 0],
                 ],
                 'list' => ['display_order', 'position_name', 'officer_name'],

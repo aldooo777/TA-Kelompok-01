@@ -50,7 +50,7 @@
 
             <div class="p-field p-span-2">
                 <label for="content">Narasi <span class="p-required">*</span></label>
-                <textarea id="content" name="content" class="p-textarea" rows="8" required
+                <textarea id="content" name="content" class="p-textarea" rows="8" required data-editor
                           placeholder="Tuliskan isi berita...">{{ old('content', $berita?->content) }}</textarea>
             </div>
 

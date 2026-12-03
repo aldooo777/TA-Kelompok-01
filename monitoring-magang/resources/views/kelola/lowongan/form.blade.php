@@ -56,13 +56,17 @@
                 </div>
 
                 <div class="p-field">
-                    <label for="period_id">Periode</label>
-                    <select id="period_id" name="period_id" class="p-select">
-                        <option value="">Tanpa periode</option>
+                    <label for="period_id">Periode <span class="p-required">*</span></label>
+                    <select id="period_id" name="period_id" class="p-select" required>
+                        <option value="">Pilih periode</option>
                         @foreach ($periodeList as $pr)
                             <option value="{{ $pr->id }}" @selected((int) old('period_id', $l?->period_id) === (int) $pr->id)>{{ $pr->label }}</option>
                         @endforeach
                     </select>
+                    @if ($periodeList->isEmpty())
+                        <p class="p-help">Belum ada periode. Tambahkan dulu di <a href="{{ route('kelola.master.create', 'periode') }}">Data Master → Periode PDLK</a>.</p>
+                    @endif
+                    @error('period_id')<p class="p-error">{{ $message }}</p>@enderror
                 </div>
 
                 <div class="p-field">
@@ -118,13 +122,14 @@
 
                 <div class="p-field p-span-2">
                     <label for="content">Deskripsi kegiatan <span class="p-required">*</span></label>
-                    <textarea id="content" name="content" class="p-textarea" rows="6" required>{{ old('content', $l?->content) }}</textarea>
+                    <textarea id="content" name="content" class="p-textarea" rows="6" required data-editor>{{ old('content', $l?->content) }}</textarea>
                 </div>
 
                 <div class="p-field p-span-2">
                     <label for="criteria">Kriteria pendaftar <span class="p-required">*</span></label>
-                    <textarea id="criteria" name="criteria" class="p-textarea" rows="6" required
-                              placeholder="Contoh:&#10;- Mahasiswa semester 5 ke atas&#10;- IPK minimal 3.00&#10;- Menguasai dasar pemrograman web">{{ old('criteria', $l?->criteria) }}</textarea>
+                    <textarea id="criteria" name="criteria" class="p-textarea" rows="6" required data-editor
+                              placeholder="Contoh: Mahasiswa semester 5 ke atas">{{ old('criteria', $l?->criteria) }}</textarea>
+                    <p class="p-help">Gunakan daftar berpoin agar setiap kriteria tampil sebagai satu poin di halaman lowongan.</p>
                 </div>
 
                 <div class="p-field">

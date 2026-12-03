@@ -17,7 +17,7 @@
 @section('content')
 <div class="p-stack">
     @if ($hasil->content)
-        <div class="p-card"><div class="p-prose">{{ $hasil->content }}</div></div>
+        <div class="p-card">{{ teks_kaya($hasil->content) }}</div>
     @endif
 
     <div class="p-card">

@@ -201,7 +201,7 @@
                                         <span class="font-label-sm text-label-sm text-[#46166c] block uppercase tracking-wider font-semibold">{{ $s->position_name }}</span>
                                         <h4 class="font-label-lg text-label-lg text-primary mt-0.5 leading-snug font-bold">{{ $s->officer_name ?? '-' }}</h4>
                                         @if ($s->description)
-                                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 line-clamp-3 leading-snug">{{ $s->description }}</p>
+                                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 line-clamp-3 leading-snug">{{ ringkas($s->description, 200) }}</p>
                                         @endif
                                     </div>
                                 </div>

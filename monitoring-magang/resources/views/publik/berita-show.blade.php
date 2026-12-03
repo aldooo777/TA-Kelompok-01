@@ -5,10 +5,7 @@
 @section('fullwidth')
 @php
     $tglPublikasi = $berita->published_at ?? $berita->created_at;
-    $paragrafIsi = collect(preg_split('/\r?\n+/', trim((string) ($berita->content ?? ''))))
-        ->map(fn ($p) => trim($p))
-        ->filter()
-        ->values();
+    $adaIsi = \App\Support\TeksKaya::polos($berita->content ?? '') !== '';
 @endphp
 
 <div class="flex flex-col w-full">
@@ -86,11 +83,11 @@
                 @endif
 
                 <div class="text-slate-700 space-y-4 font-body-md text-base leading-relaxed text-justify">
-                    @forelse ($paragrafIsi as $p)
-                        <p>{{ $p }}</p>
-                    @empty
+                    @if ($adaIsi)
+                        {{ teks_kaya($berita->content) }}
+                    @else
                         <p class="text-slate-500">Isi berita belum tersedia.</p>
-                    @endforelse
+                    @endif
                 </div>
 
                 {{-- Lampiran --}}

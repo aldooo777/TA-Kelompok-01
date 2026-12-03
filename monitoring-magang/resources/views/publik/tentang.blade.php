@@ -325,7 +325,7 @@
                                     <span class="font-label-sm text-label-sm text-[#46166c] block uppercase tracking-wider font-semibold">{{ $s->position_name }}</span>
                                     <h3 class="font-headline-sm text-headline-sm text-primary mt-1 leading-snug font-bold">{{ $s->officer_name ?? '-' }}</h3>
                                     @if ($s->description)
-                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">{{ $s->description }}</p>
+                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">{{ teks_inline($s->description) }}</p>
                                     @endif
                                 </div>
                             </div>
