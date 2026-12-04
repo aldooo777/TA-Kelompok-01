@@ -72,6 +72,7 @@ class PendaftaranController extends Controller
             'gpa' => str_replace(',', '.', trim((string) $request->input('gpa'))), // 3,45 -> 3.45
         ]);
 
+
         $data = $request->validate([
             'nim' => ['required', 'string', 'max:30'],
             'study_program_id' => ['required', 'exists:study_programs,id'],

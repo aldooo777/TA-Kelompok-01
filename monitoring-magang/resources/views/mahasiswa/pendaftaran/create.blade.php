@@ -57,7 +57,6 @@
                 <label for="gpa">IPK <span class="p-required">*</span></label>
                 <input type="text" id="gpa" name="gpa" class="p-input" inputmode="decimal" maxlength="4" autocomplete="off" required
                        value="{{ old('gpa') }}" placeholder="Contoh: 3.45" data-ipk>
-                <p class="p-help">Ketik angkanya saja, titik muncul otomatis (345 → 3.45). Nilai 0.00 – 4.00; angka di atas 4.00 langsung ditolak.</p>
             </div>
 
             <div class="p-field">
@@ -67,7 +66,6 @@
                     <input id="phone" name="phone" class="p-input" type="tel" inputmode="numeric" autocomplete="tel-national" required
                            value="{{ old('phone') }}" placeholder="81234567890" maxlength="16">
                 </div>
-                <p class="p-help">Tulis nomor tanpa angka 0 di depan, contoh: 81234567890. Mitra dapat menghubungi Anda melalui nomor ini.</p>
             </div>
 
             <div class="p-field p-span-2">

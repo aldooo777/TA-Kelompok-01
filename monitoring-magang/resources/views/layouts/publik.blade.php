@@ -272,16 +272,9 @@
         @yield('hero')
 
         @hasSection('fullwidth')
-            @if (session('success') || session('warning'))
-                <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin pt-6 w-full">
-                    @if (session('success'))
-                        <div class="p-alert p-alert-success">{{ session('success') }}</div>
-                    @endif
-                    @if (session('warning'))
-                        <div class="p-alert p-alert-warning">{{ session('warning') }}</div>
-                    @endif
-                </div>
-            @endif
+@hasSection('fullwidth')
+    @yield('fullwidth')
+@endif
             @yield('fullwidth')
         @endif
 

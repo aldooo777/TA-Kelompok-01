@@ -6,8 +6,6 @@
 
 @section('content')
 <div class="p-stack">
-    @include('partials.flash')
-
     <div class="p-card">
         <div class="p-card-header">
             <div>
