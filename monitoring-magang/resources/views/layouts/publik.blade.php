@@ -272,12 +272,8 @@
         @yield('hero')
 
         @hasSection('fullwidth')
-@hasSection('fullwidth')
-    @yield('fullwidth')
-@endif
             @yield('fullwidth')
         @endif
-
         @hasSection('content')
             <main class="pub-main flex-1">
                 <div class="pub-container">

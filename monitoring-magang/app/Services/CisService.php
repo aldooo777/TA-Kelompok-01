@@ -92,7 +92,8 @@ class CisService
         $u = mb_strtolower(trim($username));
 
         try {
-            foreach ([['/library-api/mahasiswa', 'data.mahasiswa'], ['/library-api/dosen', 'data.dosen'], ['/library-api/pegawai', 'data.pegawai']] as [$path, $kunci]) {
+            // Endpoint dosen tidak mendukung pencarian username; dosen juga tercatat sebagai pegawai.
+            foreach ([['/library-api/mahasiswa', 'data.mahasiswa'], ['/library-api/pegawai', 'data.pegawai']] as [$path, $kunci]) {
                 foreach ($this->ambilDaftar($path, ['username' => $username], $kunci) as $d) {
                     if (mb_strtolower((string) ($d['user_name'] ?? $d['username'] ?? '')) === $u) {
                         return true;
@@ -110,21 +111,30 @@ class CisService
 
     /**
      * Mencari dosen di CIS berdasarkan nama lengkap atau username.
+     * Endpoint dosen hanya dapat mencari berdasarkan nama, sehingga username dicari lewat
+     * endpoint pegawai, lalu data dosennya diambil berdasarkan nama dan user_id.
      */
     public function cariDosen(string $kata): array
     {
         $kata = trim($kata);
-        $hasil = $this->ambilDaftar('/library-api/dosen', ['nama' => $kata], 'data.dosen');
+        $hasil = collect($this->ambilDaftar('/library-api/dosen', ['nama' => $kata], 'data.dosen'))
+            ->filter(fn ($d) => $this->cocok($d, $kata));
 
-        // Satu kata tanpa spasi bisa jadi username → coba juga sebagai username
         if (! str_contains($kata, ' ')) {
-            $hasil = array_merge($hasil, $this->ambilDaftar('/library-api/dosen', ['username' => $kata], 'data.dosen'));
+            foreach ($this->ambilDaftar('/library-api/pegawai', ['username' => $kata], 'data.pegawai') as $p) {
+                if (mb_strtolower((string) ($p['user_name'] ?? '')) !== mb_strtolower($kata) || empty($p['nama'])) {
+                    continue;
+                }
+                $namaDepan = strtok((string) $p['nama'], ' ,');
+                $hasil = $hasil->merge(
+                    collect($this->ambilDaftar('/library-api/dosen', ['nama' => $namaDepan], 'data.dosen'))
+                        ->filter(fn ($d) => (string) ($d['user_id'] ?? '') === (string) ($p['user_id'] ?? ''))
+                        ->map(fn ($d) => $d + ['user_name' => $p['user_name']])
+                );
+            }
         }
 
-        return collect($hasil)
-            ->filter(fn ($d) => $this->cocok($d, $kata))
-            ->unique('user_id')
-            ->take(20)->values()->all();
+        return $hasil->unique('user_id')->take(20)->values()->all();
     }
 
     /**

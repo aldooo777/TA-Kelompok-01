@@ -942,4 +942,13 @@ class AlurPdlkTest extends TestCase
             ->assertJsonPath('redirect', url('/dashboard'));
         $this->assertTrue(session()->has('cis_user'));
     }
+
+        public function test_teks_prodi_dari_cis_dikenali(): void
+    {
+        $this->assertSame($this->prodi('D4TRPL'), \App\Support\Prodi::dariTeksCis('D IV Sarjana Terapan Teknologi Rekayasa Perangkat Lunak'));
+        $this->assertSame($this->prodi('D3TI'), \App\Support\Prodi::dariTeksCis('DIII Teknologi Informasi'));
+        $this->assertSame($this->prodi('D3TK'), \App\Support\Prodi::dariTeksCis('DIII Teknologi Komputer'));
+        $this->assertSame($this->prodi('S1IF'), \App\Support\Prodi::dariTeksCis('S1 Informatika'));
+        $this->assertNull(\App\Support\Prodi::dariTeksCis('DIII Manajemen Informatika'));
+    }
 }

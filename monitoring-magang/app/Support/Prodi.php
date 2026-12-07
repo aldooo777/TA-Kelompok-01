@@ -12,7 +12,7 @@ class Prodi
     public static function dariTeksCis(?string $teks): ?int
     {
         $norm = fn ($t) => trim(preg_replace('/\s+/', ' ', preg_replace(
-            '/\b(program studi|prodi|diploma|sarjana|d-?iii|d-?iv|d3|d4|s1|s-1)\b/i', ' ',
+            '/\b(program studi|prodi|diploma|sarjana terapan|sarjana|d\s*-?\s*iv|d\s*-?\s*iii|d3|d4|s1|s-1)\b/i', ' ',
             mb_strtolower((string) $t)
         )));
 

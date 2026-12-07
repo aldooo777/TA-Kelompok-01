@@ -43,7 +43,7 @@ class SimpanUnggahanSementara
             }
             $d = $simpanan[$kunci];
             if (Storage::disk(self::DISK)->exists($d['path'])) {
-                $berkas[$kunci] = new UploadedFile(Storage::disk(self::DISK)->path($d['path']), $d['nama'], $d['mime'], null, true);
+                $berkas[$kunci] = new \Illuminate\Http\UploadedFile(Storage::disk(self::DISK)->path($d['path']), $d['nama'], $d['mime'], null, true);   
             }
         }
         $susun = [];
