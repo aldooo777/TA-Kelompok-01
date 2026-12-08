@@ -101,4 +101,20 @@ if (!function_exists('teks_inline')) {
     {
         return \App\Support\TeksKaya::inline($teks);
     }
+
+
+if (!function_exists('email_cis')) {
+    /**
+     * Email dari CIS bisa kosong, berisi "-", atau beberapa alamat dipisah ";".
+     * Kembalikan satu alamat yang sah (utamakan @del.ac.id), atau null bila tidak ada.
+     */
+    function email_cis(?string $teks): ?string
+    {
+        $daftar = collect(preg_split('/[;,\s]+/', strtolower(trim((string) $teks))))
+            ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))
+            ->values();
+
+        return $daftar->first(fn ($e) => str_ends_with($e, '@del.ac.id')) ?? $daftar->first();
+    }
+}
 }

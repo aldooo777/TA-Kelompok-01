@@ -86,27 +86,23 @@ class PenggunaController extends Controller
             return back()->with('warning', 'Server CIS tidak dapat dihubungi. Coba lagi.');
         }
 
-        if (! $cisData || empty($cisData['email'])) {
+        if (! $cisData) {
             return back()->with('warning', 'Data tidak ditemukan di CIS.');
         }
 
-        // CIS kadang mengirim beberapa email dipisah ";" → pakai email kampus (@del.ac.id) bila ada
-        $daftarEmail = array_values(array_filter(array_map(
-            fn ($e) => strtolower(trim($e)),
-            preg_split('/[;,\s]+/', (string) $cisData['email'])
-        )));
-        $email = collect($daftarEmail)->first(fn ($e) => str_ends_with($e, '@del.ac.id')) ?? $daftarEmail[0];
+        // Email CIS bisa kosong atau "-" (sebagian dosen) → null, agar tidak tertukar dengan pengguna lain
+        $email = email_cis($cisData['email'] ?? null);
         $cisId = $data['jenis'] === 'dosen' ? (int) $cisData['user_id'] : null;
         $nim = $data['jenis'] === 'mahasiswa' ? (string) $cisData['nim'] : null;
 
         // Cegah duplikat
         $ada = Sql::one(
             'SELECT id FROM users
-             WHERE LOWER(email) = ?
+                          WHERE (LOWER(email) = ? AND ? IS NOT NULL)
                 OR (cis_user_id = ? AND ? IS NOT NULL)
                 OR (nim = ? AND ? IS NOT NULL)
              LIMIT 1',
-            [$email, $cisId, $cisId, $nim, $nim]
+            [$email, $email, $cisId, $cisId, $nim, $nim]
         );
 
         if ($ada) {
@@ -118,7 +114,7 @@ class PenggunaController extends Controller
         $id = Sql::insert('users', [
             'cis_user_id' => $cisId,
             'nim' => $nim,
-            'name' => $cisData['nama'] ?? $email,
+            'name' => $cisData['nama'] ?? $email ?? '(tanpa nama)',
             'email' => $email,
             'cis_role' => $data['jenis'] === 'dosen' ? 'Dosen' : 'Mahasiswa',
             'study_program_id' => Prodi::dariTeksCis($cisData['prodi'] ?? null),

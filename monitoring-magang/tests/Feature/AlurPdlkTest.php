@@ -964,4 +964,40 @@ class AlurPdlkTest extends TestCase
             $this->assertSame(1, substr_count($html, 'PESAN-UJI-PERINGATAN'), "Pesan peringatan ganda di $url");
         }
     }
+
+        public function test_dosen_tanpa_email_dari_cis_tidak_tertukar(): void
+    {
+        \Illuminate\Support\Facades\Cache::put('cis_api_token', 't', 60);
+        config(['sdi.cis_api_url' => 'https://cis.test/api']);
+        $dosen = [
+            ['user_id' => 901, 'nama' => 'Monalisa Pasaribu, SS., M.Ed (TESOL)', 'prodi' => 'DIII Teknologi Informasi', 'email' => '-'],
+            ['user_id' => 902, 'nama' => 'Oppir Hutapea, S.Tr.Kom., M.Kom', 'prodi' => 'Sarjana Terapan Teknologi Rekayasa Perangkat Lunak', 'email' => '-'],
+        ];
+        \Illuminate\Support\Facades\Http::fake(function ($request) use ($dosen) {
+            $url = urldecode($request->url());
+            $cocok = array_values(array_filter($dosen, fn ($d) => str_contains($url, 'nama=' . strtok($d['nama'], ' '))));
+
+            return \Illuminate\Support\Facades\Http::response(['result' => 'Ok', 'data' => ['dosen' => $cocok, 'pegawai' => []]]);
+        });
+        $this->sebagai('Dosen', ['upt_staff' => null]);
+
+        // Email CIS "-" bukan alamat email: kedua dosen harus menjadi dua pengguna berbeda
+        $this->post('/kelola/pengguna/dari-cis', ['jenis' => 'dosen', 'kata' => 'Monalisa', 'id' => '901'])
+            ->assertSessionHas('success');
+        $this->post('/kelola/pengguna/dari-cis', ['jenis' => 'dosen', 'kata' => 'Oppir', 'id' => '902'])
+            ->assertSessionHas('success');
+
+        $oppir = Sql::one('SELECT * FROM users WHERE cis_user_id = 902');
+        $this->assertSame('Oppir Hutapea, S.Tr.Kom., M.Kom', $oppir->name);
+        $this->assertNull($oppir->email);
+        $this->assertNull(Sql::one('SELECT email FROM users WHERE cis_user_id = 901')->email);
+
+        // Menambahkan Oppir lagi membuka data Oppir sendiri, bukan pengguna lain
+        $this->post('/kelola/pengguna/dari-cis', ['jenis' => 'dosen', 'kata' => 'Oppir', 'id' => '902'])
+            ->assertRedirect(route('kelola.pengguna.edit', $oppir->id))->assertSessionHas('warning');
+
+        $this->assertSame('budi@del.ac.id', email_cis('budi@gmail.com; Budi@Del.ac.id'));
+        $this->assertNull(email_cis('-'));
+        $this->assertNull(email_cis(''));
+    }
 }

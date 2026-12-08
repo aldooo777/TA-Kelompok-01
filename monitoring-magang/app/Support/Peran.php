@@ -39,7 +39,7 @@ class Peran
     public static function sinkronDariCis(array $cisUser): int
     {
         $username = (string) ($cisUser['username'] ?? '');
-        $email = strtolower(trim((string) ($cisUser['email'] ?? ''))) ?: null;
+        $email = email_cis($cisUser['email'] ?? null);
         $cisId = $cisUser['user_id'] ?? null;
 
         $user = Sql::one(
