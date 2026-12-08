@@ -48,7 +48,7 @@
                     @endif
                 </div>
                 <div class="p-field">
-                    <label for="items">Tambah foto / video <span class="p-optional">(bisa pilih banyak, maks. 20 MB per file)</span></label>
+                    <label for="items">Tambah foto / video <span class="p-optional">(bisa pilih banyak, total maks. 9 MB sekali simpan)</span></label>
                     <input type="file" id="items" name="items[]" accept="image/*,video/mp4" class="p-input" multiple>
                     @include('partials.unggahan-lama', ['nama' => 'items'])
                 </div>

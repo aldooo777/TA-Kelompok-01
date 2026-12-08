@@ -89,7 +89,7 @@ class PedomanController extends Controller
     {
         \App\Support\TeksKaya::rapikanRequest($request, ['description']);
 
-        $fileRule = $pedoman ? ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'] : ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'];
+        $fileRule = $pedoman ? ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:9216'] : ['required', 'file', 'mimes:pdf,doc,docx', 'max:9216'];
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -101,7 +101,7 @@ class PedomanController extends Controller
             'title.required' => 'Judul pedoman wajib diisi.',
             'file.required' => 'File pedoman wajib diunggah.',
             'file.mimes' => 'File harus berformat PDF, DOC, atau DOCX.',
-            'file.max' => 'Ukuran file maksimal 10 MB.',
+            'file.max' => 'Ukuran file maksimal 9 MB.',
         ]);
 
         $hasil = [

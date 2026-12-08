@@ -89,7 +89,7 @@ class GaleriController extends Controller
             'status' => ['required', Rule::in(['draft', 'published'])],
             'cover' => ['nullable', 'image', 'max:4096'],
             'items' => ['nullable', 'array', 'max:20'],
-            'items.*' => ['file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4', 'max:20480'],
+            'items.*' => ['file', 'mimetypes:image/jpeg,image/png,image/webp,video/mp4', 'max:9216'],
         ], ['items.*.mimetypes' => 'Item galeri harus berupa gambar (JPG/PNG/WEBP) atau video MP4.']);
 
         unset($data['cover'], $data['items']);

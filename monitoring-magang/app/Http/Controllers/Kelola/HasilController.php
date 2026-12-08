@@ -147,7 +147,7 @@ class HasilController extends Controller
             'title' => ['required', 'string', 'max:200'],
             'content' => ['nullable', 'string', 'max:20000'],
             'vacancy_id' => ['nullable', 'exists:vacancies,id', Rule::unique('selection_results', 'vacancy_id')->ignore($id)],
-            'lampiran_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            'lampiran_pdf' => ['nullable', 'file', 'mimes:pdf', 'max:9216'],
             'items' => ['nullable', 'array', 'max:500'],
             'items.*.application_id' => ['nullable', 'exists:applications,id'],
             'items.*.nim' => ['nullable', 'string', 'max:30'],

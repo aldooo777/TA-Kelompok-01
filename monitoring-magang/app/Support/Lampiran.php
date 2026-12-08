@@ -10,7 +10,7 @@ class Lampiran
 {
     public const RULES = [
         'lampiran' => ['nullable', 'array', 'max:10'],
-        'lampiran.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png', 'max:10240'],
+        'lampiran.*' => ['file', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png', 'max:9216'],
         'hapus_lampiran' => ['nullable', 'array'],
     ];
 

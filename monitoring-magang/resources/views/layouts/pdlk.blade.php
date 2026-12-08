@@ -176,6 +176,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     @include('partials.kalender')
     @include('partials.editor')
+    @include('partials.batas-unggah')
     @stack('scripts')
 </body>
 </html>
@@ -686,6 +687,7 @@
     </script>
     @include('partials.kalender')
     @include('partials.editor')
+    @include('partials.batas-unggah')
     @stack('scripts')
 </body>
 </html>

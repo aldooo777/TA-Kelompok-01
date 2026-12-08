@@ -65,7 +65,7 @@ class MonevController extends Controller
             $wajib = $kirim && $x->is_required && !($x->question_type === 'file' && $lama->get($x->id)?->file_path);
             $kunci = "jawaban.{$x->id}";
             $rules[$kunci] = match ($x->question_type) {
-                'file' => [$wajib ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:10240'],
+                'file' => [$wajib ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp,doc,docx', 'max:9216'],
                 'scale' => [$wajib ? 'required' : 'nullable', 'integer',
                     'min:' . (json_decode((string) $x->options, true)['min'] ?? 1),
                     'max:' . (json_decode((string) $x->options, true)['max'] ?? 5)],

@@ -687,10 +687,10 @@ class AlurPdlkTest extends TestCase
         ];
         $pdf = fn () => UploadedFile::fake()->create('berkas.pdf', 300, 'application/pdf');
 
-        // Berkas wajib, harus PDF, maksimal 10 MB
+        // Berkas wajib, harus PDF, maksimal 9 MB
         $this->post("/lowongan/$slug/daftar", $sah)->assertSessionHasErrors('dokumen');
         $this->post("/lowongan/$slug/daftar", $sah + ['dokumen' => UploadedFile::fake()->create('berkas.docx', 100)])->assertSessionHasErrors('dokumen');
-        $this->post("/lowongan/$slug/daftar", $sah + ['dokumen' => UploadedFile::fake()->create('besar.pdf', 10241, 'application/pdf')])->assertSessionHasErrors('dokumen');
+        $this->post("/lowongan/$slug/daftar", $sah + ['dokumen' => UploadedFile::fake()->create('besar.pdf', 9217, 'application/pdf')])->assertSessionHasErrors('dokumen');
         // Batas nilai IPK dan semester (Boundary Value Analysis)
         $this->post("/lowongan/$slug/daftar", ['gpa' => '4.01', 'dokumen' => $pdf()] + $sah)->assertSessionHasErrors('gpa');
         $this->post("/lowongan/$slug/daftar", ['semester' => 0, 'dokumen' => $pdf()] + $sah)->assertSessionHasErrors('semester');
@@ -950,5 +950,18 @@ class AlurPdlkTest extends TestCase
         $this->assertSame($this->prodi('D3TK'), \App\Support\Prodi::dariTeksCis('DIII Teknologi Komputer'));
         $this->assertSame($this->prodi('S1IF'), \App\Support\Prodi::dariTeksCis('S1 Informatika'));
         $this->assertNull(\App\Support\Prodi::dariTeksCis('DIII Manajemen Informatika'));
+    }
+        public function test_pesan_notifikasi_tidak_tampil_ganda(): void
+    {
+        [, $slug] = $this->lowongan();
+        $this->sebagai('Mahasiswa', [], ['nim' => '11324010']);
+
+        // Layout mahasiswa dan halamannya sama-sama memanggil partials.flash; pesan harus tetap tampil sekali.
+        foreach (['/portal/lowongan', "/portal/lowongan/$slug", '/pendaftaran-saya'] as $url) {
+            $html = $this->withSession(['success' => 'PESAN-UJI-SUKSES', 'warning' => 'PESAN-UJI-PERINGATAN'])
+                ->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'PESAN-UJI-SUKSES'), "Pesan sukses ganda di $url");
+            $this->assertSame(1, substr_count($html, 'PESAN-UJI-PERINGATAN'), "Pesan peringatan ganda di $url");
+        }
     }
 }

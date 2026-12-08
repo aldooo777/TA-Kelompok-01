@@ -1,3 +1,5 @@
+{{-- Pesan hanya ditampilkan sekali per halaman, walau partial ini dipanggil oleh layout dan halaman. --}}
+@once
 @if (session('success'))
     <div class="p-alert p-alert-success">{{ session('success') }}</div>
 @endif
@@ -14,3 +16,4 @@
         </ul>
     </div>
 @endif
+@endonce
