@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Kelola;
 
 use App\Http\Controllers\Controller;
 use App\Services\ParticipantService;
+use App\Support\BerkasPersyaratan;
 use App\Support\Label;
 use App\Support\Query;
 use App\Support\Sql;
@@ -20,9 +21,11 @@ class PendaftaranController extends Controller
     public function index(Request $request)
     {
         [$where, $bind] = $this->filter($request);
+        $pendaftaran = Sql::paginate(Query::PENDAFTARAN . " WHERE $where ORDER BY ap.created_at DESC", $bind, 20);
 
         return view('kelola.pendaftaran.index', [
-            'pendaftaran' => Sql::paginate(Query::PENDAFTARAN . " WHERE $where ORDER BY ap.created_at DESC", $bind, 20),
+            'pendaftaran' => $pendaftaran,
+            'berkas' => BerkasPersyaratan::milikPendaftar(collect($pendaftaran->items())->pluck('id')),
             'statistik' => Sql::all(
                 "SELECT ap.status, COUNT(*) AS jumlah FROM applications ap
                  JOIN vacancies v ON v.id = ap.vacancy_id
@@ -83,14 +86,28 @@ class PendaftaranController extends Controller
         return Storage::disk('local')->download($ap->document_path, $ap->nim . '-' . $ap->document_original_name);
     }
 
+    /** Unduh satu berkas persyaratan pendaftar, diberi awalan NIM agar mudah dikirim ke mitra. */
+    public function berkas(int $id, int $berkasId)
+    {
+        $d = Sql::oneOrFail(
+            'SELECT d.file_path, d.original_name, ap.nim FROM application_documents d
+             JOIN applications ap ON ap.id = d.application_id
+             WHERE d.id = ? AND d.application_id = ? AND d.is_active = true',
+            [$berkasId, $id]
+        );
+
+        return Storage::disk('local')->download($d->file_path, $d->nim . '-' . $d->original_name);
+    }
+
     /** Unduh data pendaftar (CSV, bisa dibuka di Excel / Google Sheets) untuk dikirim ke mitra. */
     public function ekspor(Request $request)
     {
         [$where, $bind] = $this->filter($request);
         $rows = Sql::all(Query::PENDAFTARAN . " WHERE $where ORDER BY ap.created_at", $bind);
         $kolomTambahan = $rows->flatMap(fn ($p) => array_keys((array) json_decode((string) $p->additional_answers, true)))->unique()->values();
+        $berkas = BerkasPersyaratan::milikPendaftar($rows->pluck('id'));
 
-        return response()->streamDownload(function () use ($rows, $kolomTambahan) {
+        return response()->streamDownload(function () use ($rows, $kolomTambahan, $berkas) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
 
@@ -106,7 +123,9 @@ class PendaftaranController extends Controller
                     trim($p->prodi_level . ' ' . $p->prodi_name), $p->semester,
                     number_format((float) $p->gpa, 2, '.', ''), "'" . $p->phone, $p->email,
                     Label::of(Label::APPLICATION_STATUS, $p->status), tgl($p->created_at, 'd/m/Y H:i'),
-                    route('kelola.pendaftaran.dokumen', $p->id),
+                    $berkas->has($p->id)
+                        ? $berkas[$p->id]->map(fn ($d) => $d->document_name . ': ' . route('kelola.pendaftaran.berkas', [$p->id, $d->id]))->implode("\n")
+                        : ($p->document_path ? route('kelola.pendaftaran.dokumen', $p->id) : ''),
                 ], $kolomTambahan->map(fn ($k) => $jawaban[$k] ?? '')->all()));
             }
 

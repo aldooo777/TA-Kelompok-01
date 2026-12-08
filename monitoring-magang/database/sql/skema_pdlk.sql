@@ -1,6 +1,6 @@
 -- =====================================================================
 -- SKEMA DATABASE SISTEM INFORMASI PDLK - UPT PP-ESTEM IT DEL (MySQL / MariaDB) - DBML v3
--- Satu-satunya query pembuat database (26 tabel + data referensi awal).
+-- Satu-satunya query pembuat database (28 tabel + data referensi awal).
 --
 -- Cara pakai (XAMPP / phpMyAdmin):
 --   1. Buat database monitoring_pdlk dengan collation utf8mb4_unicode_ci.
@@ -27,7 +27,7 @@ DROP TABLE IF EXISTS
     riwayat_status_peserta, peserta_pdlk, pendaftaran, lowongan_field_tambahan, lowongan, postingan,
     mitra, jenis_kegiatan_pdlk, program_studi, registrations, monev_answers, monev_responses,
     monev_schedules, monev_questions, monev_questionnaires, participant_status_histories, pdlk_participants, applications,
-    announcement_result_items, announcement_attachments, vacancy_additional_fields, vacancy_details, announcements, gallery_items,
+    announcement_result_items, announcement_attachments, application_documents, vacancy_documents, vacancy_additional_fields, vacancy_details, announcements, gallery_items,
     galleries, contacts, organization_positions, partners, activity_types, periods,
     user_roles, users, study_programs, roles;
 
@@ -276,6 +276,19 @@ CREATE TABLE `vacancy_additional_fields` (
     `is_active` BOOLEAN DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE `vacancy_documents` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `vacancy_id` BIGINT,
+    `name` VARCHAR(255) COMMENT 'Nama berkas persyaratan, mis. KTM, CV, Transkrip nilai',
+    `is_required` BOOLEAN DEFAULT FALSE,
+    `display_order` INTEGER,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `created_by` BIGINT,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_by` BIGINT,
+    `is_active` BOOLEAN DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE `applications` (
     `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     `vacancy_id` BIGINT,
@@ -295,6 +308,21 @@ CREATE TABLE `applications` (
     `processed_by` BIGINT,
     `processed_at` DATETIME,
     `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT 'Sekaligus waktu pendaftaran dikirim',
+    `created_by` BIGINT,
+    `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
+    `updated_by` BIGINT,
+    `is_active` BOOLEAN DEFAULT TRUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `application_documents` (
+    `id` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    `application_id` BIGINT,
+    `vacancy_document_id` BIGINT,
+    `document_name` VARCHAR(255) COMMENT 'Salinan nama persyaratan saat mendaftar',
+    `file_path` VARCHAR(255),
+    `original_name` VARCHAR(255),
+    `file_size` BIGINT,
+    `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `created_by` BIGINT,
     `updated_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
     `updated_by` BIGINT,
@@ -503,12 +531,19 @@ ALTER TABLE selection_result_items ADD CONSTRAINT selection_result_items_updated
 ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancies(id) ON DELETE CASCADE;
 ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
 ALTER TABLE vacancy_additional_fields ADD CONSTRAINT vacancy_additional_fields_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE vacancy_documents ADD CONSTRAINT vacancy_documents_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancies(id) ON DELETE CASCADE;
+ALTER TABLE vacancy_documents ADD CONSTRAINT vacancy_documents_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE vacancy_documents ADD CONSTRAINT vacancy_documents_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
 ALTER TABLE applications ADD CONSTRAINT applications_vacancy_id_fkey FOREIGN KEY (vacancy_id) REFERENCES vacancies(id);
 ALTER TABLE applications ADD CONSTRAINT applications_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id);
 ALTER TABLE applications ADD CONSTRAINT applications_study_program_id_fkey FOREIGN KEY (study_program_id) REFERENCES study_programs(id);
 ALTER TABLE applications ADD CONSTRAINT applications_processed_by_fkey FOREIGN KEY (processed_by) REFERENCES users(id);
 ALTER TABLE applications ADD CONSTRAINT applications_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
 ALTER TABLE applications ADD CONSTRAINT applications_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
+ALTER TABLE application_documents ADD CONSTRAINT application_documents_application_id_fkey FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE;
+ALTER TABLE application_documents ADD CONSTRAINT application_documents_vacancy_document_id_fkey FOREIGN KEY (vacancy_document_id) REFERENCES vacancy_documents(id);
+ALTER TABLE application_documents ADD CONSTRAINT application_documents_created_by_fkey FOREIGN KEY (created_by) REFERENCES users(id);
+ALTER TABLE application_documents ADD CONSTRAINT application_documents_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
 ALTER TABLE pdlk_participants ADD CONSTRAINT pdlk_participants_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id);
 ALTER TABLE pdlk_participants ADD CONSTRAINT pdlk_participants_study_program_id_fkey FOREIGN KEY (study_program_id) REFERENCES study_programs(id);
 ALTER TABLE pdlk_participants ADD CONSTRAINT pdlk_participants_period_id_fkey FOREIGN KEY (period_id) REFERENCES periods(id);
@@ -567,7 +602,7 @@ INSERT INTO study_programs (code, name, level) VALUES
 
 SET FOREIGN_KEY_CHECKS = 1;
 
--- Cek: harus tepat 26 tabel
+-- Cek: harus tepat 28 tabel
 SELECT COUNT(*) AS jumlah_tabel
 FROM information_schema.tables
 WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';

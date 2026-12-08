@@ -42,7 +42,13 @@
                                     @endswitch
                                     @if ($p->notes)<span class="p-muted">{{ $p->status === 'failed' ? 'Alasan' : 'Catatan UPT' }}: {{ $p->notes }}</span>@endif
                                 </td>
-                                <td><a href="{{ route('mahasiswa.pendaftaran.dokumen', $p->id) }}">Unduh</a></td>
+                                <td>
+                                    @forelse ($berkas[$p->id] ?? [] as $d)
+                                        <a href="{{ route('mahasiswa.pendaftaran.berkas', [$p->id, $d->id]) }}" style="display:block;white-space:nowrap">{{ $d->document_name }}</a>
+                                    @empty
+                                        @if ($p->document_path)<a href="{{ route('mahasiswa.pendaftaran.dokumen', $p->id) }}">Unduh</a>@else - @endif
+                                    @endforelse
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

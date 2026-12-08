@@ -98,7 +98,13 @@
                                 <td>{{ $p->vacancy_title }}<span class="p-muted">{{ $p->partner_name }}</span></td>
                                 <td>Smt {{ $p->semester }}<span class="p-muted">IPK {{ number_format((float) $p->gpa, 2) }}</span></td>
                                 <td>{{ $p->phone }}<span class="p-muted">{{ $p->email }}</span></td>
-                                <td><a href="{{ route('kelola.pendaftaran.dokumen', $p->id) }}">PDF</a></td>
+                                <td>
+                                    @forelse ($berkas[$p->id] ?? [] as $d)
+                                        <a href="{{ route('kelola.pendaftaran.berkas', [$p->id, $d->id]) }}" style="display:block;white-space:nowrap">{{ $d->document_name }}</a>
+                                    @empty
+                                        @if ($p->document_path)<a href="{{ route('kelola.pendaftaran.dokumen', $p->id) }}">PDF</a>@else - @endif
+                                    @endforelse
+                                </td>
                                 <td style="min-width:210px">
                                     <form method="POST" action="{{ route('kelola.pendaftaran.status', $p->id) }}" style="display:flex;gap:6px;flex-wrap:wrap">
                                         @csrf @method('PATCH')

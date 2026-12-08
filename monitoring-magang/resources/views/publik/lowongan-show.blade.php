@@ -279,24 +279,38 @@
                                 <div>
                                     <h3 class="font-label-md text-label-md font-bold text-[#003580] mb-1">Catatan Penting Pendaftaran:</h3>
                                     <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                                        Siapkan satu file <strong>PDF</strong> yang menggabungkan seluruh berkas pendaftaran di bawah ini sebelum mengisi formulir pendaftaran.
+                                        @if ($syarat->isEmpty())
+                                            Siapkan satu file <strong>PDF</strong> yang menggabungkan seluruh berkas pendaftaran di bawah ini sebelum mengisi formulir pendaftaran.
+                                        @else
+                                            Siapkan setiap berkas di bawah ini sebagai file <strong>PDF</strong> terpisah (maks. 2 MB per berkas) sebelum mengisi formulir pendaftaran.
+                                        @endif
                                     </p>
                                 </div>
                             </div>
 
                             <div class="bg-surface-container-low rounded-xl p-5 border border-outline-variant/30 space-y-2.5">
-                                <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
-                                    <i class="bi bi-file-earmark-check text-[#1a81c2] text-lg"></i>
-                                    <span>Curriculum Vitae (CV) dan Portofolio terbaru.</span>
-                                </div>
-                                <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
-                                    <i class="bi bi-file-earmark-check text-[#46166c] text-lg"></i>
-                                    <span>Transkrip Nilai / KHS resmi terkini.</span>
-                                </div>
-                                <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
-                                    <i class="bi bi-file-earmark-check text-[#1a81c2] text-lg"></i>
-                                    <span>KTM, KTP, dan Surat Keterangan / Pengantar terkait.</span>
-                                </div>
+                                @forelse ($syarat as $b)
+                                    <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+                                        <i class="bi bi-file-earmark-check {{ $loop->odd ? 'text-[#1a81c2]' : 'text-[#46166c]' }} text-lg"></i>
+                                        <span>{{ $b->name }}</span>
+                                        <span class="text-xs font-bold px-2 py-0.5 rounded-full {{ $b->is_required ? 'bg-[#46166c]/10 text-[#46166c]' : 'bg-gray-100 text-gray-500' }}">
+                                            {{ $b->is_required ? 'Wajib' : 'Tidak wajib' }}
+                                        </span>
+                                    </div>
+                                @empty
+                                    <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+                                        <i class="bi bi-file-earmark-check text-[#1a81c2] text-lg"></i>
+                                        <span>Curriculum Vitae (CV) dan Portofolio terbaru.</span>
+                                    </div>
+                                    <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+                                        <i class="bi bi-file-earmark-check text-[#46166c] text-lg"></i>
+                                        <span>Transkrip Nilai / KHS resmi terkini.</span>
+                                    </div>
+                                    <div class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+                                        <i class="bi bi-file-earmark-check text-[#1a81c2] text-lg"></i>
+                                        <span>KTM, KTP, dan Surat Keterangan / Pengantar terkait.</span>
+                                    </div>
+                                @endforelse
                             </div>
                         </div>
                     @endif
@@ -682,7 +696,12 @@
             </div>
         @else
             <p class="p-card-subtitle">
-                Siapkan satu file PDF yang menggabungkan KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
+                @if ($syarat->isEmpty())
+                    Siapkan satu file PDF yang menggabungkan KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
+                @else
+                    Siapkan berkas berikut sebagai PDF terpisah (maks. 2 MB per berkas):
+                    {{ $syarat->map(fn ($b) => $b->name . ($b->is_required ? ' (wajib)' : ''))->implode(', ') }}.
+                @endif
                 Seleksi dilakukan oleh mitra; UPT PP-ESTEM meneruskan data pendaftar dan memperbarui status pendaftaran Anda.
             </p>
             <div style="margin-top:16px">

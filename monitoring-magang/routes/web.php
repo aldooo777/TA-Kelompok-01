@@ -102,6 +102,7 @@ Route::middleware('cis.auth')->group(function () {
             ->middleware('throttle:10,1')
             ->name('mahasiswa.pendaftaran.store');
         Route::get('/pendaftaran-saya/{id}/dokumen', [PendaftaranController::class, 'dokumen'])->whereNumber('id')->name('mahasiswa.pendaftaran.dokumen');
+        Route::get('/pendaftaran-saya/{id}/berkas/{berkasId}', [PendaftaranController::class, 'berkas'])->whereNumber(['id', 'berkasId'])->name('mahasiswa.pendaftaran.berkas');
         // Sprint 1 (PB-07): status pendaftaran
         Route::get('/pendaftaran-saya', [PendaftaranController::class, 'index'])->name('mahasiswa.pendaftaran.index');
 
@@ -181,6 +182,7 @@ Route::middleware('cis.auth')->group(function () {
         Route::patch('pendaftaran/status-massal', [KelolaPendaftaranController::class, 'updateStatusMassal'])->name('pendaftaran.status-massal');
         Route::patch('pendaftaran/{id}/status', [KelolaPendaftaranController::class, 'updateStatus'])->whereNumber('id')->name('pendaftaran.status');
         Route::get('pendaftaran/{id}/dokumen', [KelolaPendaftaranController::class, 'dokumen'])->whereNumber('id')->name('pendaftaran.dokumen');
+        Route::get('pendaftaran/{id}/berkas/{berkasId}', [KelolaPendaftaranController::class, 'berkas'])->whereNumber(['id', 'berkasId'])->name('pendaftaran.berkas');
         // Sprint 3 (PB-14): ekspor data pendaftar
         Route::get('pendaftaran/ekspor', [KelolaPendaftaranController::class, 'ekspor'])->middleware('sprint:3')->name('pendaftaran.ekspor');
 

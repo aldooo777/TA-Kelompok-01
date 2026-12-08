@@ -94,14 +94,14 @@ class AlurPdlkTest extends TestCase
 
     public function test_skema_dan_data_referensi_sesuai_query(): void
     {
-        $this->assertSame(26, $this->id(
+        $this->assertSame(28, $this->id(
             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN (
               'roles','study_programs','users','user_roles','periods','activity_types','partners','organization_positions',
               'contacts','galleries','gallery_items','guidelines','news','news_attachments','vacancies','vacancy_additional_fields',
-              'applications','selection_results','selection_result_items','pdlk_participants',
+              'vacancy_documents','applications','application_documents','selection_results','selection_result_items','pdlk_participants',
               'participant_status_histories','monev_questionnaires','monev_questions','monev_schedules','monev_responses','monev_answers')"
         ));
-        $this->assertSame(26, $this->id(
+        $this->assertSame(28, $this->id(
             "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
         ));
         $this->assertSame(0, $this->id(
@@ -999,5 +999,95 @@ class AlurPdlkTest extends TestCase
         $this->assertSame('budi@del.ac.id', email_cis('budi@gmail.com; Budi@Del.ac.id'));
         $this->assertNull(email_cis('-'));
         $this->assertNull(email_cis(''));
+    }
+
+    public function test_berkas_persyaratan_satu_pdf_per_persyaratan(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $staf = $this->sebagai('Staf', ['upt_staff' => null]);
+        $periode = Sql::insert('periods', ['name' => 'Genap 2026', 'academic_year' => '2025/2026', 'semester' => 'genap', 'start_date' => '2026-02-01', 'end_date' => '2026-06-30']);
+        $form = [
+            'title' => 'Magang Berkas', 'content' => 'Deskripsi', 'criteria' => 'Kriteria', 'nama_mitra' => 'PT Berkas',
+            'activity_type_id' => $this->id("SELECT id FROM activity_types WHERE slug = 'magang'"),
+            'registration_type' => 'internal', 'period_id' => $periode, 'terbit' => 1,
+        ];
+
+        // Formulir lowongan baru langsung berisi 6 persyaratan awal, belum ada yang wajib
+        $this->get('/kelola/lowongan/create')->assertOk()->assertSee('Berkas Persyaratan')
+            ->assertSee('KTM (Kartu Tanda Mahasiswa)')->assertSee('Surat pengantar');
+
+        // Staf menentukan persyaratan dan mana yang wajib
+        $this->post('/kelola/lowongan', $form + ['berkas_syarat' => [
+            ['nama' => 'KTM', 'wajib' => '1'], ['nama' => 'CV', 'wajib' => '1'],
+            ['nama' => 'Portofolio', 'wajib' => '0'], ['nama' => '', 'wajib' => '1'],
+        ]])->assertRedirect('/kelola/lowongan');
+        $vId = $this->id("SELECT id FROM vacancies WHERE title = 'Magang Berkas'");
+        $slug = Sql::value('SELECT slug FROM vacancies WHERE id = ?', [$vId]);
+        $syarat = Sql::all('SELECT * FROM vacancy_documents WHERE vacancy_id = ? AND is_active ORDER BY display_order', [$vId]);
+        $this->assertSame(['KTM', 'CV', 'Portofolio'], $syarat->pluck('name')->all());
+        $this->assertSame([1, 1, 0], $syarat->map(fn ($b) => (int) $b->is_required)->all());
+        $this->assertSame($staf, (int) $syarat[0]->created_by);
+        [$ktm, $cv, $porto] = $syarat->pluck('id')->all();
+
+        // Ubah: CV jadi tidak wajib, Portofolio dihapus, Transkrip ditambah (id lama tetap)
+        $this->put("/kelola/lowongan/$vId", $form + ['berkas_syarat' => [
+            ['id' => $ktm, 'nama' => 'KTM', 'wajib' => '1'], ['id' => $cv, 'nama' => 'CV', 'wajib' => '0'],
+            ['nama' => 'Transkrip nilai', 'wajib' => '1'],
+        ]])->assertRedirect('/kelola/lowongan');
+        $syarat = Sql::all('SELECT * FROM vacancy_documents WHERE vacancy_id = ? AND is_active ORDER BY display_order', [$vId]);
+        $this->assertSame(['KTM', 'CV', 'Transkrip nilai'], $syarat->pluck('name')->all());
+        $this->assertSame([$ktm, $cv], $syarat->take(2)->pluck('id')->map(fn ($i) => (int) $i)->all());
+        $this->assertSame(0, (int) $syarat[1]->is_required);
+        $this->assertSame(0, (int) Sql::value('SELECT is_active FROM vacancy_documents WHERE id = ?', [$porto]));
+        $transkrip = (int) $syarat[2]->id;
+
+        // Halaman lowongan menampilkan daftar persyaratan beserta keterangan wajib
+        $this->get("/lowongan/$slug")->assertOk()->assertSee('Transkrip nilai')->assertSee('Tidak wajib')->assertDontSee('Portofolio');
+
+        // Mahasiswa melihat satu kolom PDF per persyaratan
+        $prodi = $this->prodi('D3TI');
+        $this->cisPalsu('11324021', 'mhs21@students.del.ac.id');
+        $mhs = $this->sebagai('Mahasiswa', [], ['email' => 'mhs21@students.del.ac.id']);
+        $this->get("/lowongan/$slug/daftar")->assertOk()
+            ->assertSee("name=\"berkas[$ktm]\"", false)->assertSee("name=\"berkas[$cv]\"", false)
+            ->assertSee("name=\"berkas[$transkrip]\"", false)->assertDontSee('name="dokumen"', false);
+
+        $sah = ['nim' => '11324021', 'study_program_id' => $prodi, 'semester' => 5, 'gpa' => '3.50',
+            'phone' => '81234567821', 'email' => 'mhs21@students.del.ac.id', 'persetujuan' => 1];
+        $pdf = fn ($nama, $kb = 200) => \Illuminate\Http\UploadedFile::fake()->create($nama, $kb, 'application/pdf');
+
+        // Berkas wajib kosong, bukan PDF, dan lebih dari 2 MB ditolak
+        $this->post("/lowongan/$slug/daftar", $sah + ['berkas' => [$cv => $pdf('cv.pdf')]])
+            ->assertSessionHasErrors(["berkas.$ktm" => 'Berkas KTM wajib diunggah.', "berkas.$transkrip"]);
+        $this->post("/lowongan/$slug/daftar", $sah + ['berkas' => [
+            $ktm => \Illuminate\Http\UploadedFile::fake()->create('ktm.docx', 100), $transkrip => $pdf('t.pdf', 2049),
+        ]])->assertSessionHasErrors(["berkas.$ktm" => 'Berkas KTM harus berupa file PDF.', "berkas.$transkrip" => 'Ukuran berkas Transkrip nilai maksimal 2 MB.']);
+        $this->assertSame(0, $this->id('SELECT COUNT(*) FROM applications WHERE vacancy_id = ?', [$vId]));
+
+        // Berkas tidak wajib (CV) boleh kosong
+        $this->post("/lowongan/$slug/daftar", $sah + ['berkas' => [$ktm => $pdf('ktm.pdf'), $transkrip => $pdf('transkrip.pdf', 2048)]])
+            ->assertRedirect('/pendaftaran-saya');
+        $ap = Sql::one('SELECT * FROM applications WHERE vacancy_id = ?', [$vId]);
+        $this->assertNull($ap->document_path);
+        $berkas = Sql::all('SELECT * FROM application_documents WHERE application_id = ? ORDER BY id', [$ap->id]);
+        $this->assertSame(['KTM', 'Transkrip nilai'], $berkas->pluck('document_name')->all());
+        $this->assertSame([$ktm, $transkrip], $berkas->pluck('vacancy_document_id')->map(fn ($i) => (int) $i)->all());
+        $this->assertSame($mhs, (int) $berkas[0]->created_by);
+        foreach ($berkas as $b) {
+            \Illuminate\Support\Facades\Storage::disk('local')->assertExists($b->file_path);
+        }
+
+        // Pemilik dapat mengunduh berkasnya; mahasiswa lain tidak
+        $this->get('/pendaftaran-saya')->assertOk()->assertSee('Transkrip nilai');
+        $this->get("/pendaftaran-saya/{$ap->id}/berkas/{$berkas[0]->id}")->assertOk()->assertDownload('ktm.pdf');
+        $this->sebagai('Mahasiswa', [], ['nim' => '11324099']);
+        $this->get("/pendaftaran-saya/{$ap->id}/berkas/{$berkas[0]->id}")->assertForbidden();
+
+        // Staf melihat dan mengunduh tiap berkas; berkas dari pendaftaran lain tidak bisa ditukar
+        $this->sebagai('Staf', ['upt_staff' => null]);
+        $this->get('/kelola/pendaftaran')->assertOk()->assertSee('Transkrip nilai')
+            ->assertSee(route('kelola.pendaftaran.berkas', [$ap->id, $berkas[1]->id]), false);
+        $this->get("/kelola/pendaftaran/{$ap->id}/berkas/{$berkas[1]->id}")->assertOk()->assertDownload('11324021-transkrip.pdf');
+        $this->get("/kelola/pendaftaran/" . ($ap->id + 1) . "/berkas/{$berkas[1]->id}")->assertNotFound();
     }
 }

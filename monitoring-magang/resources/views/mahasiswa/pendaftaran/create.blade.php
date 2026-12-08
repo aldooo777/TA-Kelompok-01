@@ -78,15 +78,37 @@
                         value="{{ old('email', $awal['email']) }}">
                 </div>
 
-                <div class="p-field p-span-2">
-                    <label for="dokumen">Berkas persyaratan (1 file PDF) <span class="p-required">*</span></label>
-                    <input type="file" id="dokumen" name="dokumen" accept="application/pdf" class="p-input" required>
-                    @include('partials.unggahan-lama', ['nama' => 'dokumen'])
-                    <p class="p-help">
-                        Gabungkan berkas berikut menjadi <strong>satu file PDF</strong> (maks. 9 MB):
-                        KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
-                    </p>
-                </div>
+                @if ($syarat->isEmpty())
+                    <div class="p-field p-span-2">
+                        <label for="dokumen">Berkas persyaratan (1 file PDF) <span class="p-required">*</span></label>
+                        <input type="file" id="dokumen" name="dokumen" accept="application/pdf" class="p-input" required>
+                        @include('partials.unggahan-lama', ['nama' => 'dokumen'])
+                        <p class="p-help">
+                            Gabungkan berkas berikut menjadi <strong>satu file PDF</strong> (maks. 9 MB):
+                            KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
+                        </p>
+                    </div>
+                @else
+                    <div class="p-span-2" style="border-top:1px solid var(--border);padding-top:16px">
+                        <strong>Berkas persyaratan</strong>
+                        <span class="p-optional">(setiap berkas 1 file PDF, maks. 2 MB; total maks. 9 MB)</span>
+                    </div>
+                    @foreach ($syarat as $b)
+                        <div class="p-field">
+                            <label for="berkas_{{ $b->id }}">
+                                {{ $b->name }}
+                                @if ($b->is_required)
+                                    <span class="p-required">*</span>
+                                @else
+                                    <span class="p-optional">(tidak wajib)</span>
+                                @endif
+                            </label>
+                            <input type="file" id="berkas_{{ $b->id }}" name="berkas[{{ $b->id }}]" accept="application/pdf"
+                                class="p-input" data-maks-mb="2" @if ($b->is_required) required @endif>
+                            @include('partials.unggahan-lama', ['nama' => 'berkas.' . $b->id])
+                        </div>
+                    @endforeach
+                @endif
 
                 @if ($fields->isNotEmpty())
                     <div class="p-span-2" style="border-top:1px solid var(--border);padding-top:16px">

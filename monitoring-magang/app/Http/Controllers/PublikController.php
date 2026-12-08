@@ -225,6 +225,7 @@ class PublikController extends Controller
             'mitra' => $mitra,
             'lowonganLainnya' => $lowonganLainnya,
             'lampiran' => collect(),
+            'syarat' => \App\Support\BerkasPersyaratan::persyaratan($lowongan->id),
             'hasil' => Sql::all(
                 'SELECT a.title, a.slug FROM ' . Query::PENGUMUMAN . ' a WHERE ' . str_replace("a.type = 'news'", "a.type = 'result'", Query::BERITA_TERBIT) . ' AND a.vacancy_id = ?',
                 [$lowongan->id]

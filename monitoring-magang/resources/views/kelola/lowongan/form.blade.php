@@ -5,6 +5,7 @@
     $l = $lowongan;
     $fields = old('field_tambahan', $fields->map(fn ($f) => ['label' => $f->label, 'field_type' => $f->field_type])->all());
     $tipeDaftar = old('registration_type', $l?->registration_type ?? 'internal');
+    $berkasSyarat = old('berkas_syarat', $berkasSyarat);
 @endphp
 
 @section('title', ($baru ? 'Tambah' : 'Ubah') . ' Lowongan | Monitoring PDLK')
@@ -150,12 +151,43 @@
             </div>
         </div>
 
+        <div class="p-card" id="boxBerkasSyarat" @if ($tipeDaftar === 'external') hidden @endif>
+            <div class="p-card-header">
+                <div>
+                    <h2 class="p-card-title">Berkas Persyaratan</h2>
+                    <p class="p-card-subtitle">
+                        Setiap baris menjadi satu kolom unggah PDF (maks. 2 MB) pada formulir pendaftaran.
+                        Centang <strong>Wajib</strong> untuk berkas yang harus diunggah mahasiswa; yang tidak dicentang boleh dikosongkan.
+                    </p>
+                </div>
+                <button type="button" class="p-btn p-btn-light p-btn-sm" id="tambahSyarat">+ Tambah berkas</button>
+            </div>
+
+            <div id="daftarSyarat">
+                @foreach ($berkasSyarat as $i => $b)
+                    <div class="p-extra-row">
+                        <input type="hidden" name="berkas_syarat[{{ $i }}][id]" value="{{ $b['id'] ?? '' }}">
+                        <input name="berkas_syarat[{{ $i }}][nama]" class="p-input" value="{{ $b['nama'] ?? '' }}" placeholder="Contoh: Transkrip nilai" maxlength="150">
+                        <label class="p-check" style="white-space:nowrap">
+                            <input type="hidden" name="berkas_syarat[{{ $i }}][wajib]" value="0">
+                            <input type="checkbox" name="berkas_syarat[{{ $i }}][wajib]" value="1" @checked(filter_var($b['wajib'] ?? false, FILTER_VALIDATE_BOOLEAN))>
+                            Wajib
+                        </label>
+                        <button type="button" class="p-btn p-btn-danger p-btn-sm" data-hapus>Hapus</button>
+                    </div>
+                @endforeach
+            </div>
+            <p class="p-muted" id="kosongSyarat" @if (count($berkasSyarat)) hidden @endif>
+                Belum ada berkas persyaratan. Bila dikosongkan, mahasiswa mengunggah satu file PDF gabungan.
+            </p>
+        </div>
+
         <div class="p-card" id="boxFieldTambahan" @if ($tipeDaftar === 'external') hidden @endif>
             <div class="p-card-header">
                 <div>
                     <h2 class="p-card-title">Isian Tambahan Formulir</h2>
                     <p class="p-card-subtitle">
-                        Formulir pendaftaran sudah berisi nama, NIM, prodi, semester, IPK, no. HP, email, dan satu file dokumen gabungan.
+                        Formulir pendaftaran sudah berisi nama, NIM, prodi, semester, IPK, no. HP, email, dan berkas persyaratan.
                         Tambahkan isian lain hanya bila diminta mitra. Isian tambahan <strong>tidak wajib</strong> diisi mahasiswa.
                     </p>
                 </div>
@@ -184,6 +216,19 @@
         </div>
     </form>
 </div>
+
+<template id="templateSyarat">
+    <div class="p-extra-row">
+        <input type="hidden" name="berkas_syarat[__i__][id]" value="">
+        <input name="berkas_syarat[__i__][nama]" class="p-input" placeholder="Contoh: Transkrip nilai" maxlength="150">
+        <label class="p-check" style="white-space:nowrap">
+            <input type="hidden" name="berkas_syarat[__i__][wajib]" value="0">
+            <input type="checkbox" name="berkas_syarat[__i__][wajib]" value="1">
+            Wajib
+        </label>
+        <button type="button" class="p-btn p-btn-danger p-btn-sm" data-hapus>Hapus</button>
+    </div>
+</template>
 
 <template id="templateField">
     <div class="p-extra-row">
@@ -217,10 +262,30 @@
             }
         });
 
+        // Berkas persyaratan
+        const boxSyarat = document.getElementById('daftarSyarat');
+        const kosongSyarat = document.getElementById('kosongSyarat');
+        let j = {{ count($berkasSyarat) }};
+        const segarkanSyarat = () => { kosongSyarat.hidden = boxSyarat.children.length > 0; };
+
+        document.getElementById('tambahSyarat').addEventListener('click', function () {
+            const html = document.getElementById('templateSyarat').innerHTML.replaceAll('__i__', j++);
+            boxSyarat.insertAdjacentHTML('beforeend', html);
+            segarkanSyarat();
+        });
+
+        boxSyarat.addEventListener('click', function (e) {
+            if (e.target.matches('[data-hapus]')) {
+                e.target.closest('.p-extra-row').remove();
+                segarkanSyarat();
+            }
+        });
+
         document.getElementById('registration_type').addEventListener('change', function () {
             const eksternal = this.value === 'external';
             document.getElementById('boxExternal').hidden = !eksternal;
             document.getElementById('boxFieldTambahan').hidden = eksternal;
+            document.getElementById('boxBerkasSyarat').hidden = eksternal;
         });
     })();
 </script>

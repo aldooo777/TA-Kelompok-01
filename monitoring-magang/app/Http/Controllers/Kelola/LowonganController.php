@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Kelola;
 
 use App\Http\Controllers\Controller;
+use App\Support\BerkasPersyaratan;
 use App\Support\Label;
 use App\Support\Query;
 use App\Support\Sql;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Lowongan PDLK oleh Staf UPT, query SQL langsung:
- * vacancies + vacancy_additional_fields.
+ * vacancies + vacancy_additional_fields + vacancy_documents.
  */
 class LowonganController extends Controller
 {
@@ -46,6 +47,7 @@ class LowonganController extends Controller
                 'published_at' => $data['status'] === 'published' ? now() : null,
             ]);
             $this->simpanFieldTambahan($vId, $request->input('field_tambahan', []));
+            BerkasPersyaratan::simpanPersyaratan($vId, $request->input('berkas_syarat', []));
         });
 
         return redirect()->route('kelola.lowongan.index')->with('success', 'Lowongan berhasil disimpan.');
@@ -68,6 +70,7 @@ class LowonganController extends Controller
         Sql::transaction(function () use ($request, $data, $lowongan) {
             Sql::update('vacancies', $lowongan->id, $data);
             $this->simpanFieldTambahan($lowongan->id, $request->input('field_tambahan', []));
+            BerkasPersyaratan::simpanPersyaratan($lowongan->id, $request->input('berkas_syarat', []));
         });
 
         return redirect()->route('kelola.lowongan.index')->with('success', 'Lowongan berhasil diperbarui.');
@@ -95,6 +98,11 @@ class LowonganController extends Controller
             'fields' => $lowongan
                 ? Sql::all('SELECT label, field_type FROM vacancy_additional_fields WHERE vacancy_id = ? AND is_active = true ORDER BY display_order', [$lowongan->id])
                 : collect(),
+            // Lowongan baru langsung berisi persyaratan awal; staf menentukan mana yang wajib.
+            'berkasSyarat' => $lowongan
+                ? BerkasPersyaratan::persyaratan($lowongan->id)
+                    ->map(fn ($b) => ['id' => $b->id, 'nama' => $b->name, 'wajib' => (bool) $b->is_required])->all()
+                : collect(BerkasPersyaratan::AWAL)->map(fn ($n) => ['id' => null, 'nama' => $n, 'wajib' => false])->all(),
             'jenisKegiatan' => Query::opsi('activity_types', 'name', 'display_order, name'),
             'periodeList' => Query::opsi('periods', 'name', 'start_date DESC'),
             'mitraList' => Sql::all('SELECT name FROM partners WHERE is_active = true ORDER BY name')->pluck('name'),
@@ -124,7 +132,12 @@ class LowonganController extends Controller
             'field_tambahan' => ['nullable', 'array', 'max:10'],
             'field_tambahan.*.label' => ['nullable', 'string', 'max:150'],
             'field_tambahan.*.field_type' => ['nullable', Rule::in(array_keys(Label::FIELD_TYPE))],
+            'berkas_syarat' => ['nullable', 'array', 'max:15'],
+            'berkas_syarat.*.id' => ['nullable', 'integer'],
+            'berkas_syarat.*.nama' => ['nullable', 'string', 'max:150'],
+            'berkas_syarat.*.wajib' => ['nullable', 'boolean'],
         ], [
+            'berkas_syarat.max' => 'Berkas persyaratan paling banyak 15.',
             'registration_deadline.after_or_equal' => 'Batas pendaftaran tidak boleh sebelum tanggal buka.',
             'nama_mitra.required' => 'Nama mitra wajib diisi.',
             'period_id.required' => 'Periode wajib dipilih.',
