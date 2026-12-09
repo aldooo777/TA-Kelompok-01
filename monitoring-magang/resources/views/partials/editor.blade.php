@@ -8,7 +8,7 @@
   const isian = document.querySelectorAll('textarea[data-editor]');
   if (!isian.length) return;
 
-  const CDN = 'https://cdn.jsdelivr.net/npm/ckeditor5@43.3.1/dist';
+  const CDN = @json(asset('vendor/ckeditor5'));
   const css = document.createElement('link');
   css.rel = 'stylesheet';
   css.href = CDN + '/browser/ckeditor5.css';

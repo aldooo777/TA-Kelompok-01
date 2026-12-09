@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "description": "Pembentuk CSS Tailwind untuk Sistem Informasi PDLK (tanpa CDN)",
+  "scripts": {
+    "build": "tailwindcss -c tw-publik.config.js -i input.css -o ../public/vendor/tailwind/tw-publik.css --minify && tailwindcss -c tw-staf.config.js -i input.css -o ../public/vendor/tailwind/tw-staf.css --minify && tailwindcss -c tw-prodi.config.js -i input.css -o ../public/vendor/tailwind/tw-prodi.css --minify && tailwindcss -c tw-login.config.js -i input.css -o ../public/vendor/tailwind/tw-login.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17",
+    "@tailwindcss/forms": "0.5.9",
+    "@tailwindcss/container-queries": "0.1.1"
+  }
+}

@@ -5,35 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk - Sistem Informasi PDLK IT Del</title>
 
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Hanken Grotesk', 'sans-serif'],
-                    },
-                    colors: {
-                        del: {
-                            primary: '#003580',
-                            secondary: '#0055A5',
-                            navbar: '#1a81c2',
-                            accent: '#8cc5dd',
-                            purpleDark: '#46166c',
-                            purpleMid: '#664780',
-                            bgLight: '#dce3eb',
-                            textDark: '#444444',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/tailwind/tw-login.css') }}">
     <style>
         body {
             font-family: 'Hanken Grotesk', sans-serif;

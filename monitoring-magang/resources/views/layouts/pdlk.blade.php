@@ -24,11 +24,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Portal Mahasiswa | Sistem Informasi PDLK')</title>
     <link rel="icon" href="{{ asset('images/logo-del.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pdlk-app.css') }}">
     <style>
         :root {
@@ -173,7 +171,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     @include('partials.kalender')
     @include('partials.editor')
     @include('partials.batas-unggah')
@@ -199,11 +197,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Dashboard Staf UPT | Sistem Informasi PDLK')</title>
     <link rel="icon" href="{{ asset('images/logo-del.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..900;1,300..900&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <style>
         @layer base {
             html, body { margin: 0; padding: 0; }
@@ -224,38 +219,7 @@
         .sidebar-collapsed .nav-item-btn { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; }
         .sidebar-collapsed .sidebar-header { justify-content: center !important; padding: 1rem 0 !important; }
     </style>
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "on-error-container": "#93000a", "on-secondary-fixed-variant": "#00468a",
-                        "surface": "#fbf9f8", "secondary-container": "#72a9ff", "tertiary-container": "#502176",
-                        "outline-variant": "#c4c6d3", "secondary-fixed": "#d6e3ff", "on-secondary-container": "#003d79",
-                        "on-background": "#1b1c1c", "inverse-surface": "#303030", "primary-fixed-dim": "#b0c6ff",
-                        "on-tertiary-fixed": "#2d004f", "secondary": "#175eae", "surface-variant": "#e4e2e2",
-                        "error": "#ba1a1a", "surface-container-highest": "#e4e2e2", "background": "#fbf9f8",
-                        "on-tertiary-container": "#c08ee9", "tertiary-fixed": "#f2daff", "on-surface": "#1b1c1c",
-                        "on-error": "#ffffff", "primary-fixed": "#d9e2ff", "on-tertiary": "#ffffff",
-                        "on-tertiary-fixed-variant": "#5e3085", "secondary-fixed-dim": "#a8c8ff",
-                        "error-container": "#ffdad6", "on-primary-container": "#7fa1f2", "on-secondary": "#ffffff",
-                        "surface-container-low": "#f5f3f3", "tertiary-fixed-dim": "#e0b7ff",
-                        "surface-bright": "#fbf9f8", "surface-dim": "#dbd9d9", "inverse-primary": "#b0c6ff",
-                        "inverse-on-surface": "#f2f0f0", "surface-container": "#f0eded", "on-primary-fixed-variant": "#1a438e",
-                        "on-primary": "#ffffff", "primary-container": "#003580", "tertiary": "#39025f",
-                        "surface-container-lowest": "#ffffff", "on-primary-fixed": "#001945",
-                        "surface-container-high": "#eae8e7", "surface-tint": "#375ca8", "outline": "#747782",
-                        "on-surface-variant": "#434651", "on-secondary-fixed": "#001b3c", "primary": "#002155"
-                    },
-                    borderRadius: { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" },
-                    spacing: { "space-lg": "1.5rem", "space-sm": "0.5rem", "gutter-mobile": "1rem", "gutter": "1.5rem", "space-xl": "2.5rem", "margin": "2rem", "margin-mobile": "1rem", "space-xs": "0.25rem", "space-md": "1rem" },
-                    fontFamily: { "sans": ["Poppins", "Hanken Grotesk", "sans-serif"] }
-                }
-            }
-        };
-    </script>
+    <link rel="stylesheet" href="{{ asset('vendor/tailwind/tw-staf.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pdlk-app.css') }}">
     <style>
         :root { --accent: #1a81c2; --accent-dark: #003580; --accent-soft: #e7f3fa; }
@@ -708,40 +672,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Koordinator Prodi | Sistem Informasi PDLK')</title>
     <link rel="icon" href="{{ asset('images/logo-del.png') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script id="tailwind-config">
-        tailwind.config = {
-            darkMode: "class",
-            theme: {
-                extend: {
-                    colors: {
-                        "on-primary-fixed-variant": "#1a438e", "error": "#ba1a1a", "surface-container-lowest": "#ffffff",
-                        "secondary": "#1a81c2", "tertiary-fixed-dim": "#e0b7ff", "on-background": "#1b1c1c",
-                        "on-surface-variant": "#434651", "tertiary-fixed": "#f2daff", "surface-container-high": "#eae8e7",
-                        "on-tertiary-fixed": "#2d004f", "on-error": "#ffffff", "surface-container-highest": "#e4e2e2",
-                        "on-primary-fixed": "#001945", "background": "#fbf9f8", "surface-bright": "#fbf9f8",
-                        "primary": "#002155", "surface-dim": "#dbd9d9", "on-error-container": "#93000a",
-                        "on-secondary-container": "#003d79", "tertiary": "#46166c", "on-primary-container": "#7fa1f2",
-                        "on-primary": "#ffffff", "surface-container": "#f0eded", "on-tertiary-fixed-variant": "#5e3085",
-                        "on-tertiary-container": "#c08ee9", "on-secondary-fixed": "#001b3c", "secondary-container": "#72a9ff",
-                        "on-secondary-fixed-variant": "#00468a", "surface-variant": "#e4e2e2", "tertiary-container": "#502176",
-                        "surface": "#fbf9f8", "primary-fixed-dim": "#b0c6ff", "surface-container-low": "#f5f3f3",
-                        "secondary-fixed-dim": "#a8c8ff", "inverse-primary": "#b0c6ff", "outline": "#747782",
-                        "primary-fixed": "#d9e2ff", "inverse-on-surface": "#f2f0f0", "error-container": "#ffdad6",
-                        "primary-container": "#003580", "outline-variant": "#c4c6d3", "on-surface": "#1b1c1c",
-                        "on-secondary": "#ffffff", "on-tertiary": "#ffffff", "surface-tint": "#375ca8",
-                        "secondary-fixed": "#d6e3ff", "inverse-surface": "#303030"
-                    },
-                    fontFamily: { "sans": ["Hanken Grotesk", "sans-serif"] }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('vendor/tailwind/tw-prodi.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pdlk-app.css') }}">
     <style>
         :root { --accent: #1a81c2; --accent-dark: #003580; --accent-soft: #e7f3fa; }

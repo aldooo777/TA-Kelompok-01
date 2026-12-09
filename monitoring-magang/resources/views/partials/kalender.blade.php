@@ -1,7 +1,7 @@
 {{-- Kalender tanggal format dd/mm/yyyy untuk semua input date & datetime-local --}}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/id.js"></script>
+<link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
+<script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ asset('vendor/flatpickr/l10n/id.js') }}"></script>
 <script>
 if (window.flatpickr) {
   document.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(function (el) {

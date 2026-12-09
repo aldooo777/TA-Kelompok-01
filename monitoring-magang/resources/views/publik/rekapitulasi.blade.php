@@ -488,7 +488,7 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('vendor/chartjs/chart.umd.js') }}"></script>
 <script>
     (function initCharts() {
         const labelsKegiatan = @json($perJenis->pluck('name')->values());
