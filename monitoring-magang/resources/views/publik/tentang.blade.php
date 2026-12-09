@@ -35,12 +35,17 @@
     {{-- 2. NAVIGASI SUB-HALAMAN --}}
     <section class="w-full bg-white py-6 border-b border-outline-variant/30">
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin flex flex-col items-center gap-3">
-            <div class="flex flex-wrap items-center justify-center gap-3">
-                <a aria-current="page" class="px-6 py-2 rounded-full bg-[#003580] text-white font-label-md text-label-md font-semibold shadow-sm transition-all" href="{{ route('tentang') }}">
-                    Visi, Misi &amp; Tujuan
+            <div class="flex flex-wrap items-center justify-center gap-3 md:gap-4">
+                <a aria-current="page"
+                   class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full font-label-md text-label-md font-semibold text-white bg-[#003580] shadow-md transition-all"
+                   href="{{ route('tentang') }}">
+                    <i class="bi bi-compass"></i>
+                    <span>Visi, Misi &amp; Tujuan</span>
                 </a>
-                <a class="px-6 py-2 rounded-full border-2 border-[#003580] text-[#003580] hover:bg-[#003580] hover:text-white font-label-md text-label-md font-semibold transition-all" href="#struktur-organisasi">
-                    Struktur Organisasi
+                <a class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-label-md text-label-md font-semibold text-[#003580] bg-transparent hover:bg-[#003580] hover:text-white transition-all border-2 border-[#003580]"
+                   href="{{ route('struktur') }}">
+                    <i class="bi bi-diagram-3-fill"></i>
+                    <span>Struktur Organisasi</span>
                 </a>
             </div>
             <div class="flex items-center gap-3 text-body-sm font-medium text-on-surface-variant">
@@ -286,53 +291,11 @@
                 <p class="text-white/90 font-body-md text-body-md mt-1 max-w-xl">Tim pengelola dan pembina program Pembelajaran di Luar Kampus Institut Teknologi Del.</p>
             </div>
             <div class="flex items-center shrink-0">
-                <a class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-white text-[#003580] font-label-lg text-label-lg font-bold shadow-md hover:bg-white/90 transition-all" href="#struktur-organisasi">
+                <a class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-white text-[#003580] font-label-lg text-label-lg font-bold shadow-md hover:bg-white/90 transition-all" href="{{ route('struktur') }}">
                     <span>Lihat Struktur Organisasi</span>
                     <i class="bi bi-arrow-right"></i>
                 </a>
             </div>
-        </div>
-    </section>
-
-    {{-- 8. STRUKTUR ORGANISASI (Dinamis dari database: organization_positions) --}}
-    <section class="w-full bg-[#dce3eb] py-space-xl" id="struktur-organisasi">
-        <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin">
-            <div class="text-center max-w-2xl mx-auto mb-10 flex flex-col items-center">
-                <span class="font-label-sm text-label-sm text-[#46166c] uppercase tracking-widest font-bold block mb-1">MANAJEMEN &amp; TATA KELOLA</span>
-                <h2 class="font-headline-lg text-headline-lg text-[#003580] tracking-tight">Struktur Organisasi UPT PP-ESTEM</h2>
-                <div class="flex items-center gap-1 mt-2">
-                    <span class="w-10 h-1 bg-[#1a81c2] rounded-full inline-block"></span>
-                    <span class="w-5 h-1 bg-[#46166c] rounded-full inline-block"></span>
-                </div>
-                <p class="font-body-md text-body-md text-on-surface-variant mt-2">Tim Pengelola &amp; Pembina Program Pembelajaran di Luar Kampus Institut Teknologi Del.</p>
-            </div>
-
-            @if ($struktur->isEmpty())
-                <div class="bg-white rounded-xl p-8 text-center text-on-surface-variant shadow-sm">
-                    Data struktur organisasi belum ditambahkan.
-                </div>
-            @else
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    @foreach ($struktur as $s)
-                        <div class="group bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-md border-b-4 border-transparent hover:border-[#46166c]">
-                            <div>
-                                <div class="bg-[#003580] py-4 flex justify-center items-center">
-                                    <div class="w-12 h-12 rounded-full bg-white text-[#003580] flex items-center justify-center text-xl shadow-sm">
-                                        <i class="bi bi-person-fill"></i>
-                                    </div>
-                                </div>
-                                <div class="p-5">
-                                    <span class="font-label-sm text-label-sm text-[#46166c] block uppercase tracking-wider font-semibold">{{ $s->position_name }}</span>
-                                    <h3 class="font-headline-sm text-headline-sm text-primary mt-1 leading-snug font-bold">{{ $s->officer_name ?? '-' }}</h3>
-                                    @if ($s->description)
-                                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-2 leading-relaxed">{{ teks_inline($s->description) }}</p>
-                                    @endif
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
         </div>
     </section>
 

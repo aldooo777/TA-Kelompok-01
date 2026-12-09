@@ -130,7 +130,8 @@ class AlurPdlkTest extends TestCase
         $this->get("/lowongan/$slug")->assertOk()->assertSee('IPK minimal 3.00')->assertSee('Login untuk Mendaftar');
         $this->get('/berita/pembekalan')->assertOk()->assertSee('Isi berita');
         $this->get('/berita/draf')->assertNotFound();
-        $this->get('/tentang-pdlk')->assertOk()->assertSee('Ibu Kepala')->assertSee('upt@del.ac.id');
+        $this->get('/tentang-pdlk')->assertOk()->assertSee('upt@del.ac.id')->assertSee(route('struktur'), false);
+        $this->get('/struktur-organisasi')->assertOk()->assertSee('Ibu Kepala');
         $this->get("/galeri/$g")->assertOk()->assertSee('Pembekalan 2026');
     }
 

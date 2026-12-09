@@ -280,7 +280,7 @@
                                     <h3 class="font-label-md text-label-md font-bold text-[#003580] mb-1">Catatan Penting Pendaftaran:</h3>
                                     <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
                                         @if ($syarat->isEmpty())
-                                            Siapkan satu file <strong>PDF</strong> yang menggabungkan seluruh berkas pendaftaran di bawah ini sebelum mengisi formulir pendaftaran.
+                                            Siapkan seluruh berkas pendaftaran di bawah ini dalam format <strong>PDF</strong> sebelum mengisi formulir pendaftaran.
                                         @else
                                             Siapkan setiap berkas di bawah ini sebagai file <strong>PDF</strong> terpisah (maks. 2 MB per berkas) sebelum mengisi formulir pendaftaran.
                                         @endif
@@ -697,7 +697,7 @@
         @else
             <p class="p-card-subtitle">
                 @if ($syarat->isEmpty())
-                    Siapkan satu file PDF yang menggabungkan KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
+                    Siapkan berkas pendaftaran berikut dalam format PDF: KTM, KTP, CV, portofolio, transkrip nilai, dan surat pengantar.
                 @else
                     Siapkan berkas berikut sebagai PDF terpisah (maks. 2 MB per berkas):
                     {{ $syarat->map(fn ($b) => $b->name . ($b->is_required ? ' (wajib)' : ''))->implode(', ') }}.

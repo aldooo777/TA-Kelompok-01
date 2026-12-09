@@ -557,7 +557,6 @@ class PublikController extends Controller
     {
         return view('publik.tentang', [
             'jenisKegiatan' => Sql::all('SELECT * FROM activity_types WHERE is_active = true ORDER BY display_order, name'),
-            'struktur' => Sql::all('SELECT * FROM organization_positions WHERE is_active = true ORDER BY display_order, position_name'),
             'kontak' => Sql::all('SELECT * FROM contacts WHERE is_active = true ORDER BY display_order, name'),
         ]);
     }
