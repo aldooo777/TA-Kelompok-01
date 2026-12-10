@@ -26,7 +26,7 @@
     <form method="POST" action="{{ route('mahasiswa.progres.update') }}" class="p-card">
         @csrf @method('PUT')
         <h2 class="p-card-title">Perbarui Progres</h2>
-        <p class="p-card-subtitle">Beri tahu UPT PP-ESTEM tahap kegiatan, mode kerja, dan lokasi Anda saat ini.</p>
+        <p class="p-card-subtitle">Beri tahu UPT PP-ESTEM tahap kegiatan, mode kerja, lokasi, dan pembimbing Anda saat ini.</p>
 
         <div class="p-form-grid" style="margin-top:16px">
             <div class="p-field">
@@ -50,6 +50,18 @@
                 <input id="location" name="location" class="p-input" required maxlength="200"
                        value="{{ old('location', $p->location) }}" placeholder="Contoh: Kantor mitra, Jakarta Selatan">
                 @error('location')<p class="p-error">{{ $message }}</p>@enderror
+            </div>
+                        <div class="p-field">
+                <label for="mentor_name">Pembimbing lapangan</label>
+                <input id="mentor_name" name="mentor_name" class="p-input" maxlength="150"
+                       value="{{ old('mentor_name', $p->mentor_name) }}" placeholder="Nama pembimbing dari mitra (boleh dikosongkan)">
+                @error('mentor_name')<p class="p-error">{{ $message }}</p>@enderror
+            </div>
+            <div class="p-field">
+                <label for="advisor_name">Dosen pembimbing</label>
+                <input id="advisor_name" name="advisor_name" class="p-input" maxlength="150"
+                       value="{{ old('advisor_name', $p->advisor_name) }}" placeholder="Nama dosen pembimbing (boleh dikosongkan)">
+                @error('advisor_name')<p class="p-error">{{ $message }}</p>@enderror
             </div>
         </div>
 

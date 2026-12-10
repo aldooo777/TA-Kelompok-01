@@ -344,6 +344,11 @@ class AlurPdlkTest extends TestCase
         $this->get('/monitoring')->assertOk();
         $this->get('/progres')->assertOk();
         $this->put('/progres', ['stage' => 'ongoing', 'work_mode' => 'remote', 'location' => 'Rumah, Balige'])->assertRedirect('/dashboard');
+        $this->put('/progres', [
+            'stage' => 'ongoing', 'work_mode' => 'remote', 'location' => 'Rumah, Balige',
+            'mentor_name' => 'Pak Mentor', 'advisor_name' => 'Bu Dosen',
+        ])->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertSee('Pak Mentor')->assertSee('Bu Dosen');
         $p = Sql::one('SELECT * FROM pdlk_participants WHERE id = ?', [$p->id]);
         $this->assertSame(['ongoing', 'remote', 'Rumah, Balige'], [$p->stage, $p->work_mode, $p->location]);
     }

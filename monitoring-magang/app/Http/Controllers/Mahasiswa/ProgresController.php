@@ -29,7 +29,12 @@ class ProgresController extends Controller
             'stage' => ['required', Rule::in(array_keys(Label::STAGE))],
             'work_mode' => ['required', Rule::in(array_keys(Label::WORK_MODE))],
             'location' => ['required', 'string', 'max:200'],
-        ], [], ['stage' => 'tahap', 'work_mode' => 'mode kerja', 'location' => 'lokasi']);
+            'mentor_name' => ['nullable', 'string', 'max:150'],
+            'advisor_name' => ['nullable', 'string', 'max:150'],
+        ], [], [
+            'stage' => 'tahap', 'work_mode' => 'mode kerja', 'location' => 'lokasi',
+            'mentor_name' => 'pembimbing lapangan', 'advisor_name' => 'dosen pembimbing',
+        ]);
 
         Sql::update('pdlk_participants', $peserta->id, $data);
 
